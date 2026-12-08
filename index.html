@@ -422,9 +422,9 @@
               <div class="text-[11px] text-slate-500">По чекам программы</div>
             </div>
             <div class="owner-only">
-              <div class="text-[11px] text-slate-400">Должно быть (с монетами)</div>
+              <div class="text-[11px] text-slate-400">Должно быть (Клуб + Бар − Расх.)</div>
               <div id="rev-expected-cash" class="text-lg font-extrabold text-white mt-0.5">0 с</div>
-              <div id="rev-cash-formula" class="text-[11px] text-slate-500">Монеты + GameClass + Бар − Расх.</div>
+              <div id="rev-cash-formula" class="text-[11px] text-slate-500">GameClass + Бар − Расходы</div>
             </div>
             <div class="owner-only">
               <div class="text-[11px] text-slate-400">⚖️ Сверка кассы</div>
@@ -440,7 +440,7 @@
               <i data-lucide="wallet" class="w-4 h-4 text-emerald-400"></i>
               <span>Общая касса (купюры и монеты отдельно)</span>
             </div>
-            <div class="text-xs font-bold text-emerald-400">Выручка (купюры + безнал): <span id="rev-actual-total-label">0 с</span></div>
+            <div class="text-xs font-bold text-emerald-400">Факт всего (купюры + Карта/QR + монеты): <span id="rev-actual-total-label">0 с</span></div>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
             <div>
@@ -459,6 +459,10 @@
               <label for="rev-club-expense" class="block text-[11px] text-slate-400 mb-1">💸 Расходы из кассы (с)</label>
               <input id="rev-club-expense" type="number" min="0" placeholder="0" class="rev-calc-inp w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm font-bold text-white focus:outline-none focus:border-rose-500" />
             </div>
+          </div>
+          <div>
+            <label for="rev-expense-note" class="block text-[11px] text-slate-400 mb-1">Комментарий к расходам (на что потратили)</label>
+            <input id="rev-expense-note" type="text" placeholder="Например: салфетки, стаканчики, доставка..." class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-rose-500" />
           </div>
         </div>
 
@@ -486,8 +490,12 @@
               <span>Привести остатки витрины к фактическим после закрытия</span>
             </label>
           </div>
-          <div class="flex items-center gap-2">
+          <div class="flex flex-wrap items-center gap-2">
             <input id="rev-note" type="text" placeholder="Комментарий к смене..." class="px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500" />
+            <button type="button" id="btn-preview-z" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-cyan-300 font-bold text-xs sm:text-sm transition shrink-0 inline-flex items-center gap-1.5">
+              <i data-lucide="eye" class="w-4 h-4"></i>
+              <span>Предпросмотр Z-отчета</span>
+            </button>
             <button id="btn-confirm-close-shift" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-slate-950 font-bold text-xs sm:text-sm transition shrink-0">
               Закрыть смену (Z-отчет)
             </button>
@@ -1520,6 +1528,7 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
             document.getElementById('rev-actual-beznal').value = '';
             document.getElementById('rev-coins-next').value = (Number(sh.startCash) || 0) > 0 ? String(Number(sh.startCash)) : '';
             document.getElementById('rev-club-expense').value = '';
+            document.getElementById('rev-expense-note').value = '';
             document.getElementById('rev-gameclass-total').value = '';
             renderRevisionPanel();
           });
@@ -1600,15 +1609,14 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
         const expense = parseFloat(document.getElementById('rev-club-expense').value) || 0;
         const gameclassTotal = parseFloat(document.getElementById('rev-gameclass-total').value) || 0;
 
-        const actualBillsAndBeznal = actualCash + actualBeznal;
-        const actualTotal = actualBillsAndBeznal + coinsNext;
-        const expectedTotal = startCoins + gameclassTotal + barRevenue - expense;
+        const actualTotal = actualCash + actualBeznal + coinsNext;
+        const expectedTotal = gameclassTotal + barRevenue - expense;
         const cashDiff = actualTotal - expectedTotal;
 
-        document.getElementById('rev-actual-total-label').textContent = fmtMoney(actualBillsAndBeznal);
+        document.getElementById('rev-actual-total-label').textContent = fmtMoney(actualTotal);
         document.getElementById('rev-bar-auto').textContent = fmtMoney(barRevenue);
         document.getElementById('rev-expected-cash').textContent = fmtMoney(expectedTotal);
-        document.getElementById('rev-cash-formula').textContent = `Монеты ${fmtMoney(startCoins)} + ПК ${fmtMoney(gameclassTotal)} + Бар ${fmtMoney(barRevenue)}${expense > 0 ? ' − Расх ' + fmtMoney(expense) : ''}`;
+        document.getElementById('rev-cash-formula').textContent = `ПК ${fmtMoney(gameclassTotal)} + Бар ${fmtMoney(barRevenue)}${expense > 0 ? ' − Расх ' + fmtMoney(expense) : ''}`;
 
         const cEl = document.getElementById('rev-cash-diff');
         cEl.textContent = cashDiff === 0 ? '0 с (Сходится)' : `${cashDiff > 0 ? '+' : ''}${fmtMoney(cashDiff)}`;
@@ -1647,14 +1655,14 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
         const actualBeznal = parseFloat(document.getElementById('rev-actual-beznal').value) || 0;
         const coinsNext = parseFloat(document.getElementById('rev-coins-next').value) || 0;
         const clubExpense = parseFloat(document.getElementById('rev-club-expense').value) || 0;
+        const expenseNote = document.getElementById('rev-expense-note').value.trim();
         const clubTotal = parseFloat(document.getElementById('rev-gameclass-total').value) || 0;
         const applyCounts = document.getElementById('rev-apply-counts').checked;
         const note = document.getElementById('rev-note').value.trim();
 
         const startCoins = Number(sh.startCash) || 0;
-        const actualBillsAndBeznal = actualCash + actualBeznal;
-        const actualTotal = actualBillsAndBeznal + coinsNext;
-        const expectedCash = startCoins + clubTotal + revenue - clubExpense;
+        const actualTotal = actualCash + actualBeznal + coinsNext;
+        const expectedCash = clubTotal + revenue - clubExpense;
         const cashDiff = actualTotal - expectedCash;
         const cashToHandOver = actualCash;
         const grandTotal = revenue + clubTotal;
@@ -1683,7 +1691,7 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
           closedBy: ui.currentUser.name,
           checksCount: sales.length,
           revenue, profit, cashSales, cardSales, qrSales,
-          clubExpense, clubTotal,
+          clubExpense, expenseNote, clubTotal,
           actualCash, actualBeznal, actualTotal, cashToHandOver,
           grandTotal, coinsNext,
           startCash: startCoins, expectedCash, cashDiff,
@@ -1705,11 +1713,11 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
           const msg = `<b>📊 Z-ОТЧЕТ СМЕНЫ — ${escapeHtml(state.settings.clubName)}</b>\n` +
             `👤 Админ: ${escapeHtml(zReport.adminName)}\n\n` +
             `<b>🎮 ЗАВЕРШЕНИЕ СМЕНЫ GAMECLASS: ${fmtMoney(clubTotal)}</b>\n` +
-            `<b>🏦 ОБЩАЯ КАССА (ФАКТ, без монет): ${fmtMoney(actualBillsAndBeznal)}</b>\n` +
-            `💵 Купюры к сдаче (без монет): <b>${fmtMoney(actualCash)}</b>\n` +
+            `<b>🏦 ОБЩАЯ КАССА (ФАКТ, с монетами): ${fmtMoney(actualTotal)}</b>\n` +
+            `💵 Купюры к сдаче: <b>${fmtMoney(actualCash)}</b>\n` +
             `💳 Карта / QR: ${fmtMoney(actualBeznal)}\n` +
-            `🪙 Монеты (отдельно): начало ${fmtMoney(startCoins)} → на след. смену <b>${fmtMoney(coinsNext)}</b>\n` +
-            (clubExpense > 0 ? `💸 Расходы из кассы: −${fmtMoney(clubExpense)}\n` : '') +
+            `🪙 Монеты (включены в факт): <b>${fmtMoney(coinsNext)}</b> (было: ${fmtMoney(startCoins)})\n` +
+            (clubExpense > 0 ? `💸 Расходы из кассы: −${fmtMoney(clubExpense)}${expenseNote ? ' (' + escapeHtml(expenseNote) + ')' : ''}\n` : (expenseNote ? `💸 Комментарий к расходам: ${escapeHtml(expenseNote)}\n` : '')) +
             `<b>🥤 ВЫРУЧКА БАРА (АВТО): ${fmtMoney(revenue)}</b> (${sales.length} чеков, прибыль: ${fmtMoney(profit)})\n` +
             `   └ Бар Нал: ${fmtMoney(cashSales)} | Бар Карта/QR: ${fmtMoney(cardSales + qrSales)}\n` +
             `\n<b>⚖️ СВЕРКА КАССЫ (КЛУБ + БАР):</b>\n` +
@@ -1986,7 +1994,7 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
               <div class="flex justify-between"><span class="text-slate-400">Нал / Карта-QR / Всего:</span><span class="text-white font-semibold">${fmtMoney(z.actualCash || 0)} / ${fmtMoney(z.actualBeznal || 0)} / ${fmtMoney(z.actualTotal || z.actualCash || 0)}</span></div>
               <div class="flex justify-between"><span class="text-slate-400">Монеты (начало → конец):</span><span class="text-amber-400 font-semibold">${fmtMoney(z.startCash || 0)} → ${fmtMoney(z.coinsNext || 0)}</span></div>
               <div class="flex justify-between"><span class="text-slate-400">Наличных к сдаче:</span><span class="text-emerald-400 font-bold">${fmtMoney(z.cashToHandOver !== undefined ? z.cashToHandOver : Math.max(0, (z.actualCash || 0) - (z.coinsNext || 0)))}</span></div>
-              ${(z.clubExpense || 0) > 0 ? `<div class="flex justify-between"><span class="text-slate-400">Расходы из кассы:</span><span class="text-rose-400 font-semibold">−${fmtMoney(z.clubExpense)}</span></div>` : ''}
+              ${(z.clubExpense || 0) > 0 || z.expenseNote ? `<div class="flex justify-between gap-2"><span class="text-slate-400">Расходы из кассы:</span><span class="text-rose-400 font-semibold text-right">−${fmtMoney(z.clubExpense || 0)}${z.expenseNote ? ' (' + escapeHtml(z.expenseNote) + ')' : ''}</span></div>` : ''}
             </div>
             <div class="bg-slate-950 p-3 rounded-xl border border-slate-800 flex flex-col gap-1">
               <div class="flex justify-between"><span class="text-slate-400">Ожидалось / Факт (общая):</span><span class="text-white font-semibold">${fmtMoney(z.expectedCash)} / ${fmtMoney(z.actualTotal !== undefined ? z.actualTotal : z.actualCash)}</span></div>
@@ -1999,6 +2007,86 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
             ${z.note ? `<div class="text-slate-400">Комментарий: <span class="text-slate-200">${escapeHtml(z.note)}</span></div>` : ''}
           </div>
         `);
+      }
+
+      function openZPreviewModal() {
+        const sh = state.activeShift;
+        if (!sh) return;
+        const sales = getCurrentShiftSales();
+        const revenue = sales.reduce((s, l) => s + l.total, 0);
+        const profit = sales.reduce((s, l) => s + (l.profit || 0), 0);
+        const actualCash = parseFloat(document.getElementById('rev-actual-cash').value) || 0;
+        const actualBeznal = parseFloat(document.getElementById('rev-actual-beznal').value) || 0;
+        const coinsNext = parseFloat(document.getElementById('rev-coins-next').value) || 0;
+        const clubExpense = parseFloat(document.getElementById('rev-club-expense').value) || 0;
+        const expenseNote = document.getElementById('rev-expense-note').value.trim();
+        const clubTotal = parseFloat(document.getElementById('rev-gameclass-total').value) || 0;
+        const note = document.getElementById('rev-note').value.trim();
+
+        const startCoins = Number(sh.startCash) || 0;
+        const actualTotal = actualCash + actualBeznal + coinsNext;
+        const expectedCash = clubTotal + revenue - clubExpense;
+        const cashDiff = actualTotal - expectedCash;
+
+        const discrepancies = [];
+        state.products.forEach(p => {
+          const actual = ui.revisionCounts[p.id] !== undefined ? ui.revisionCounts[p.id] : p.shopQty;
+          const diff = actual - p.shopQty;
+          if (diff !== 0) {
+            discrepancies.push({ name: p.name, expected: p.shopQty, actual, diff, money: diff * p.sellPrice });
+          }
+        });
+
+        const discHtml = discrepancies.length === 0
+          ? '<div class="text-xs text-emerald-400">Расхождений по витрине нет</div>'
+          : discrepancies.map(d => `
+              <div class="flex justify-between text-xs py-1 border-b border-slate-800/70">
+                <span class="text-slate-200">${escapeHtml(d.name)}</span>
+                <span class="${d.diff < 0 ? 'text-rose-400' : 'text-cyan-300'} font-semibold">${d.expected} → ${d.actual} (${d.diff > 0 ? '+' : ''}${d.diff} шт / ${fmtMoney(d.money)})</span>
+              </div>`).join('');
+
+        openModal(`Предпросмотр Z-отчета (${sh.openedBy})`, `
+          <div class="flex flex-col gap-3 text-xs">
+            <div class="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 font-medium">
+              Проверьте все введенные цифры перед закрытием смены.
+            </div>
+            <div class="grid grid-cols-2 gap-2 bg-slate-950 p-3 rounded-xl border border-slate-800">
+              <div><span class="text-slate-400">Сотрудник:</span><div class="text-white font-semibold">${escapeHtml(sh.openedBy)}</div></div>
+              <div><span class="text-slate-400">GameClass (ПК):</span><div class="text-cyan-300 font-bold text-sm">${fmtMoney(clubTotal)}</div></div>
+              ${isOwner() ? `
+              <div><span class="text-slate-400">Бар (${sales.length} чек.):</span><div class="text-emerald-400 font-bold text-sm">${fmtMoney(revenue)}</div></div>
+              <div><span class="text-slate-400">Прибыль бара:</span><div class="text-cyan-300 font-bold text-sm">${fmtMoney(profit)}</div></div>` : ''}
+            </div>
+            <div class="bg-slate-950 p-3 rounded-xl border border-slate-800 flex flex-col gap-1">
+              <div class="font-bold text-slate-300">Общая касса (факт):</div>
+              <div class="flex justify-between"><span class="text-slate-400">Купюры к сдаче:</span><span class="text-emerald-400 font-bold">${fmtMoney(actualCash)}</span></div>
+              <div class="flex justify-between"><span class="text-slate-400">Карта / QR:</span><span class="text-white font-semibold">${fmtMoney(actualBeznal)}</span></div>
+              <div class="flex justify-between"><span class="text-slate-400">Монеты (начало → на след. смену):</span><span class="text-amber-400 font-semibold">${fmtMoney(startCoins)} → ${fmtMoney(coinsNext)}</span></div>
+              <div class="flex justify-between"><span class="text-slate-400">Факт всего (с монетами):</span><span class="text-white font-bold">${fmtMoney(actualTotal)}</span></div>
+              ${clubExpense > 0 || expenseNote ? `<div class="flex justify-between gap-2"><span class="text-slate-400">Расходы:</span><span class="text-rose-400 font-semibold text-right">−${fmtMoney(clubExpense)}${expenseNote ? ' (' + escapeHtml(expenseNote) + ')' : ''}</span></div>` : ''}
+            </div>
+            ${isOwner() ? `
+            <div class="bg-slate-950 p-3 rounded-xl border border-slate-800 flex flex-col gap-1">
+              <div class="flex justify-between"><span class="text-slate-400">Ожидалось / Факт:</span><span class="text-white font-semibold">${fmtMoney(expectedCash)} / ${fmtMoney(actualTotal)}</span></div>
+              <div class="flex justify-between"><span class="text-slate-400">Сверка кассы:</span><span class="font-bold ${cashDiff < 0 ? 'text-rose-400' : 'text-emerald-400'}">${cashDiff === 0 ? '0 с (Сходится)' : (cashDiff > 0 ? '+' : '') + fmtMoney(cashDiff)}</span></div>
+            </div>` : ''}
+            <div>
+              <div class="font-bold text-slate-300 mb-1">Ревизия витрины:</div>
+              ${discHtml}
+            </div>
+            ${note ? `<div class="text-slate-400">Комментарий к смене: <span class="text-slate-200">${escapeHtml(note)}</span></div>` : ''}
+            <div class="flex justify-end gap-2 pt-2 border-t border-slate-800">
+              <button type="button" id="m-prev-back" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold">Исправить</button>
+              <button type="button" id="m-prev-confirm" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold">Подтвердить и закрыть смену</button>
+            </div>
+          </div>
+        `);
+
+        document.getElementById('m-prev-back').addEventListener('click', closeModal);
+        document.getElementById('m-prev-confirm').addEventListener('click', () => {
+          closeModal();
+          closeActiveShift();
+        });
       }
 
       function productOptionsHtml(selectedId, showStockType) {
@@ -2512,6 +2600,7 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
         }
         updateRevisionTotals();
       });
+      document.getElementById('btn-preview-z').addEventListener('click', openZPreviewModal);
       document.getElementById('btn-confirm-close-shift').addEventListener('click', closeActiveShift);
       document.getElementById('shifts-table-body').addEventListener('click', e => {
         const btn = e.target.closest('[data-view-z]');

@@ -1,0 +1,2680 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CyberBar POS — Учет бара компьютерного клуба (Склад, Магазин, Смены, Облако)</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', 'sans-serif'] },
+          colors: {
+            slate: { 850: '#151e2e', 950: '#0b1120' }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body { font-family: 'Inter', system-ui, sans-serif; background-color: #f0f2f5 !important; color: #0f172a !important; }
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: #e2e8f0; }
+    ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+
+    /* Light GameClass3-matching theme overrides */
+    .bg-slate-950, .bg-slate-950\/90, .bg-slate-950\/95, .bg-slate-950\/80, .bg-slate-950\/70, .bg-slate-950\/60 { background-color: #f4f6f8 !important; }
+    header.bg-slate-950\/90 { background-color: rgba(255,255,255,0.96) !important; box-shadow: 0 1px 3px rgba(15,23,42,0.06); }
+    #auth-overlay.bg-slate-950\/95 { background-color: rgba(240,242,245,0.94) !important; }
+    #modal-backdrop.bg-slate-950\/80 { background-color: rgba(15,23,42,0.45) !important; }
+
+    .bg-slate-900, .bg-slate-900\/90, .bg-slate-900\/80, .bg-slate-900\/60 { background-color: #ffffff !important; }
+    .bg-slate-800 { background-color: #e2e8f0 !important; color: #0f172a !important; }
+    .hover\:bg-slate-800:hover, .hover\:bg-slate-800\/40:hover, .hover\:bg-slate-800\/30:hover { background-color: #e2e8f0 !important; }
+    .hover\:bg-slate-700:hover { background-color: #cbd5e1 !important; }
+
+    .border-slate-800, .border-slate-800\/90, .border-slate-800\/80, .border-slate-700, .border-slate-700\/80 { border-color: #d1d5db !important; }
+    .divide-slate-800\/80 > :not([hidden]) ~ :not([hidden]) { border-color: #e5e7eb !important; }
+
+    .text-white, .text-slate-100, .text-slate-200 { color: #0f172a !important; }
+    .text-slate-300 { color: #334155 !important; }
+    .text-slate-400 { color: #475569 !important; }
+    .text-slate-500 { color: #64748b !important; }
+    .hover\:text-white:hover { color: #0284c7 !important; }
+
+    .text-cyan-400, .text-cyan-300, .text-cyan-200 { color: #0284c7 !important; }
+    .text-emerald-400, .text-emerald-300, .text-emerald-200, .text-emerald-400\/90 { color: #047857 !important; }
+    .text-amber-400, .text-amber-300, .text-amber-200 { color: #b45309 !important; }
+    .text-rose-400, .text-rose-300, .text-rose-200 { color: #be123c !important; }
+    .text-violet-400, .text-violet-300 { color: #6d28d9 !important; }
+    .text-sky-400, .text-sky-300 { color: #0369a1 !important; }
+
+    /* Keep crisp white text on solid accent buttons */
+    .bg-emerald-500, .bg-cyan-500, .bg-sky-500, .bg-rose-500, .bg-amber-500,
+    .bg-gradient-to-r.from-cyan-500, .bg-gradient-to-r.from-amber-500 { color: #ffffff !important; }
+    .bg-emerald-500 *, .bg-cyan-500 *, .bg-sky-500 *, .bg-rose-500 *, .bg-amber-500 *,
+    .bg-gradient-to-r.from-cyan-500 *, .bg-gradient-to-r.from-amber-500 * { color: #ffffff !important; }
+    .bg-cyan-400 { background-color: #0284c7 !important; color: #ffffff !important; }
+
+    /* Toast readability in light mode */
+    .bg-emerald-950\/95 { background-color: #ecfdf5 !important; color: #065f46 !important; border-color: #6ee7b7 !important; }
+    .bg-cyan-950\/95 { background-color: #f0f9ff !important; color: #075985 !important; border-color: #7dd3fc !important; }
+    .bg-rose-950\/95 { background-color: #fff1f2 !important; color: #9f1239 !important; border-color: #fda4af !important; }
+
+    /* Inputs & selects crisp white surface */
+    input:not([type="checkbox"]):not([type="file"]), select { background-color: #ffffff !important; color: #0f172a !important; border-color: #cbd5e1 !important; }
+    input::placeholder { color: #94a3b8 !important; }
+
+    .tab-btn-active { background: #e0f2fe !important; border-color: #38bdf8 !important; color: #0369a1 !important; }
+    .card-hover { transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease; }
+    .card-hover:hover { transform: translateY(-2px); border-color: #38bdf8 !important; box-shadow: 0 8px 20px -10px rgba(2,132,199,0.28); }
+    @keyframes fadeSlide { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    .animate-fade { animation: fadeSlide 0.2s ease-out forwards; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-slate-950 text-slate-100 antialiased selection:bg-cyan-500/30 selection:text-cyan-200">
+
+  <!-- ==================== LOGIN OVERLAY ==================== -->
+  <div id="auth-overlay" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/95 backdrop-blur-md p-4">
+    <div class="w-full max-w-sm bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl animate-fade">
+      <div class="flex flex-col items-center text-center mb-5">
+        <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-cyan-500 to-emerald-500 flex items-center justify-center shadow-lg shadow-cyan-500/20 mb-3">
+          <i data-lucide="shield-check" class="w-6 h-6 text-slate-950"></i>
+        </div>
+        <h1 id="auth-club-title" class="text-xl font-extrabold text-white tracking-tight">CyberBar POS</h1>
+        <p class="text-xs text-slate-400 mt-1">Введите ПИН-код сотрудника или владельца</p>
+      </div>
+
+      <!-- PIN Dots -->
+      <div class="flex justify-center gap-3 mb-4" id="pin-dots">
+        <span class="w-3.5 h-3.5 rounded-full border border-slate-600 bg-slate-950 transition"></span>
+        <span class="w-3.5 h-3.5 rounded-full border border-slate-600 bg-slate-950 transition"></span>
+        <span class="w-3.5 h-3.5 rounded-full border border-slate-600 bg-slate-950 transition"></span>
+        <span class="w-3.5 h-3.5 rounded-full border border-slate-600 bg-slate-950 transition"></span>
+      </div>
+      <div id="auth-error" class="text-center text-xs text-rose-400 h-4 mb-3 font-medium"></div>
+
+      <!-- Numpad -->
+      <div class="grid grid-cols-3 gap-2 mb-4" id="pin-pad">
+        <button data-pin="1" class="py-3 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-lg font-bold text-white transition">1</button>
+        <button data-pin="2" class="py-3 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-lg font-bold text-white transition">2</button>
+        <button data-pin="3" class="py-3 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-lg font-bold text-white transition">3</button>
+        <button data-pin="4" class="py-3 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-lg font-bold text-white transition">4</button>
+        <button data-pin="5" class="py-3 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-lg font-bold text-white transition">5</button>
+        <button data-pin="6" class="py-3 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-lg font-bold text-white transition">6</button>
+        <button data-pin="7" class="py-3 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-lg font-bold text-white transition">7</button>
+        <button data-pin="8" class="py-3 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-lg font-bold text-white transition">8</button>
+        <button data-pin="9" class="py-3 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-lg font-bold text-white transition">9</button>
+        <button data-pin="clear" class="py-3 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-xs font-semibold text-slate-400 transition">Сброс</button>
+        <button data-pin="0" class="py-3 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-lg font-bold text-white transition">0</button>
+        <button data-pin="back" class="py-3 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-sm font-bold text-slate-300 transition">⌫</button>
+      </div>
+
+
+    </div>
+  </div>
+
+  <!-- Top Header -->
+  <header class="sticky top-0 z-30 border-b border-slate-800/90 bg-slate-950/90 backdrop-blur-md">
+    <div class="max-w-7xl mx-auto px-3 sm:px-5 h-16 flex items-center justify-between gap-2 sm:gap-3">
+      <!-- Brand -->
+      <div class="flex items-center gap-2.5 shrink-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-500 to-emerald-500 flex items-center justify-center shadow-lg shadow-cyan-500/20">
+          <i data-lucide="gamepad-2" class="w-5 h-5 text-slate-950"></i>
+        </div>
+        <div class="leading-tight">
+          <div class="font-extrabold text-sm sm:text-base tracking-tight text-white flex items-center gap-1.5">
+            <span id="header-club-name">CyberBar</span> <span class="text-cyan-400">POS</span>
+          </div>
+          <div class="flex items-center gap-1.5 text-[11px] text-slate-400">
+            <span id="cloud-status-dot" class="w-1.5 h-1.5 rounded-full bg-slate-500"></span>
+            <span id="cloud-status-text" class="hidden sm:inline">Локальный режим</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Navigation Tabs -->
+      <nav class="flex items-center gap-1 bg-slate-900/90 p-1 rounded-xl border border-slate-800 overflow-x-auto max-w-full" aria-label="Разделы">
+        <button data-tab="shop" class="nav-tab flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold border border-transparent text-slate-300 hover:text-white transition shrink-0">
+          <i data-lucide="shopping-cart" class="w-4 h-4"></i>
+          <span>Магазин</span>
+          <span id="nav-cart-badge" class="hidden ml-0.5 px-1.5 py-0.2 rounded-full bg-cyan-500 text-slate-950 text-[10px] font-bold">0</span>
+        </button>
+        <button data-tab="warehouse" class="nav-tab flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold border border-transparent text-slate-300 hover:text-white transition shrink-0">
+          <i data-lucide="boxes" class="w-4 h-4"></i>
+          <span>Склад</span>
+          <span id="nav-low-badge" class="hidden ml-0.5 px-1.5 py-0.2 rounded-full bg-amber-500 text-slate-950 text-[10px] font-bold">0</span>
+        </button>
+        <button data-tab="shift" class="nav-tab flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold border border-transparent text-slate-300 hover:text-white transition shrink-0">
+          <i data-lucide="clipboard-check" class="w-4 h-4"></i>
+          <span>Смена</span>
+          <span id="nav-shift-dot" class="w-2 h-2 rounded-full bg-slate-600"></span>
+        </button>
+        <button data-tab="reports" class="nav-tab owner-only flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold border border-transparent text-slate-300 hover:text-white transition shrink-0">
+          <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+          <span class="hidden md:inline">Отчеты</span>
+        </button>
+        <button data-tab="settings" class="nav-tab owner-only flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold border border-transparent text-slate-300 hover:text-white transition shrink-0" title="Настройки, Облако, Telegram">
+          <i data-lucide="settings" class="w-4 h-4"></i>
+        </button>
+      </nav>
+
+      <!-- User Role & Revenue -->
+      <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+        <button id="btn-quick-transfer" class="owner-only hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-cyan-300 transition" title="Быстро пополнить витрину со склада">
+          <i data-lucide="arrow-left-right" class="w-3.5 h-3.5"></i>
+          <span>Со склада</span>
+        </button>
+        <button id="btn-switch-user" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-semibold transition" title="Сменить пользователя / Выйти">
+          <span id="user-role-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          <span id="user-role-label" class="max-w-[90px] truncate text-slate-200">Владелец</span>
+          <i data-lucide="log-out" class="w-3.5 h-3.5 text-slate-400"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Shift Closed Warning Banner -->
+  <div id="shift-banner" class="hidden bg-amber-500/10 border-b border-amber-500/30 px-4 py-2">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2 text-xs text-amber-200">
+      <div class="flex items-center gap-2">
+        <i data-lucide="clock" class="w-4 h-4 text-amber-400 shrink-0"></i>
+        <span>Смена сейчас не открыта. Откройте смену, чтобы фиксировать кассу и ревизию по конкретному админу.</span>
+      </div>
+      <button id="btn-banner-open-shift" class="px-3 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold transition">Открыть смену</button>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-5 py-4 sm:py-5">
+
+    <!-- ==================== VIEW 1: SHOP (POS) ==================== -->
+    <section id="view-shop" class="view-section">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+
+        <!-- Left: Product Catalog -->
+        <div class="lg:col-span-8 flex flex-col gap-4">
+          <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-3.5 flex flex-col gap-3">
+            <div class="flex flex-col sm:flex-row gap-2.5">
+              <div class="relative flex-1">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                <input id="shop-search" type="search" autocomplete="off" name="pos_search_filter" placeholder="Поиск товара на витрине (например: Gorilla, Lay's)..." class="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500 transition" />
+              </div>
+              <button id="shop-only-instock" class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs font-medium text-slate-300 hover:border-slate-700 transition shrink-0">
+                <span id="instock-dot" class="w-2 h-2 rounded-full bg-slate-600"></span>
+                <span>Только в наличии</span>
+              </button>
+            </div>
+            <div id="shop-categories" class="flex flex-wrap gap-1.5"></div>
+          </div>
+
+          <div id="shop-grid" class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3"></div>
+        </div>
+
+        <!-- Right: POS Cart / Checkout -->
+        <aside class="lg:col-span-4 lg:sticky lg:top-20 bg-slate-900/90 border border-slate-800 rounded-2xl p-4 flex flex-col gap-4 shadow-xl">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+            <div class="flex items-center gap-2">
+              <i data-lucide="receipt" class="w-5 h-5 text-cyan-400"></i>
+              <h2 class="font-bold text-base text-white">Текущий чек</h2>
+            </div>
+            <button id="btn-clear-cart" class="text-xs text-slate-400 hover:text-rose-400 transition font-medium">Очистить</button>
+          </div>
+
+          <div class="relative">
+            <label class="block text-[11px] font-medium text-slate-400 mb-1">Место / ПК (1–28 Общий · 29–48 VIP)</label>
+            <input type="hidden" id="pos-station" value="Бар (на вынос)" />
+            <button type="button" id="btn-toggle-stations" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 hover:border-cyan-500 text-xs sm:text-sm font-semibold text-white flex items-center justify-between transition">
+              <span id="pos-station-label">Бар (на вынос)</span>
+              <i data-lucide="chevron-down" class="w-4 h-4 text-slate-400"></i>
+            </button>
+            <div id="station-picker-panel" class="hidden mt-2 p-2.5 rounded-xl bg-slate-900 border border-slate-700 shadow-xl">
+              <button type="button" data-pick-station="Бар (на вынос)" class="station-opt w-full mb-2 px-3 py-1.5 rounded-lg border border-cyan-500/40 bg-cyan-500/10 text-xs font-bold text-cyan-300 text-center transition">Бар (на вынос)</button>
+              <div class="grid grid-cols-2 gap-2 max-h-64 overflow-y-auto pr-1">
+                <div class="flex flex-col gap-1">
+                  <div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-1 pb-0.5 sticky top-0 bg-slate-900">Общий (1–28)</div>
+                  <button type="button" data-pick-station="ПК-01" class="station-opt px-2 py-1.5 rounded-lg border border-slate-800 bg-slate-950 hover:border-cyan-500 text-xs font-semibold text-white text-left transition">ПК-01</button><button type="button" data-pick-station="ПК-02" class="station-opt px-2 py-1.5 rounded-lg border border-slate-800 bg-slate-950 hover:border-cyan-500 text-xs font-semibold text-white text-left transition">ПК-02</button><button type="button" data-pick-station="ПК-03" class="station-opt px-2 py-1.5 rounded-lg border border-slate-800 bg-slate-950 hover:border-cyan-500 text-xs font-semibold text-white text-left transition">ПК-03</button><button type="button" data-pick-station="ПК-04" class="station-opt px-2 py-1.5 rounded-lg border border-slate-800 bg-slate-950 hover:border-cyan-500 text-xs font-semibold text-white text-left transition">ПК-04</button><button type="button" data-pick-station="ПК-05" class="station-opt px-2 py-1.5 rounded-lg border border-slate-800 bg-slate-950 hover:border-cyan-500 text-xs font-semibold text-white text-left transition">ПК-05</button><button type="button" data-pick-station="ПК-06" class="station-opt px-2 py-1.5 rounded-lg border border-slate-800 bg-slate-950 hover:border-cyan-500 text-xs font-semibold text-white text-left transition">ПК-06</button><button type="button" data-pick-station="ПК-07" class="station-opt px-2 py-1.5 rounded-lg border border-slate-800 bg-slate-950 hover:border-cyan-500 text-xs font-semibold text-white text-left transition">ПК-07</button><button type="button" data-pick-station="ПК-08" class="station-opt px-2 py-1.5 rounded-lg border border-slate-800 bg-slate-950 hover:border-cyan-500 text-xs font-semibold text-white text-left transition">ПК-08</button><button type="button" data-pick-station="ПК-09" class="station-opt px-2 py-1.5 rounded-lg border border-slate-800 bg-slate-950 hover:border-cyan-500 text-xs font-semibold text-white text-left transition">ПК-09</button><button type="button" data-pick-station="ПК-10" class="station-opt px-2 py-1.5 rounded-lg border border-slate-800 bg-slate-950 hover:border-cyan-500 text-xs font-semibold text-white text-left transition">ПК-10</button><button type="button" data-pick-station="ПК-11" class="station-opt px-2 py-1.5 rounded-lg border border-slate-800 bg-slate-950 hover:border-cyan-500 text-xs font-semibold text-white text-left transition">ПК-11</button><button type="button" data-pick-station="ПК-12" class="station-opt px-2 py-1.5 rounded-lg border border-slate-800 bg-slate-950 hover:border-cyan-500 text-xs font-semibold text-white text-left transition">ПК-12</button><button type="button" data-pick-station="ПК-13" class="station-opt px-2 py-1.5 rounded-lg border border-slate-800 bg-slate-950 hover:border-cyan-500 text-xs font-semibold text-white text-left transition">ПК-13</button><button type="button" data-pick-station="ПК-14" class="station-opt px-2 py-1.5 rounded-lg border border-slate-800 bg-slate-950 hover:border-cyan-500 text-xs font-semibold text-white text-left transition">ПК-14</button><button type="button" data-pick-station="ПК-15" class="station-opt px-2 py-1.5 rounded-lg border border-slate-800 bg-slate-950 hover:border-cyan-500 text-xs font-semibold text-white text-left transition">ПК-15</button><button type="button" data-pick-station="ПК-16" class="station-opt px-2 py-1.5 rounded-lg border border-slate-800 bg-slate-950 hover:border-cyan-500 text-xs font-semibold text-white text-left transition">ПК-16</button><button type="button" data-pick-station="ПК-17" class="station-opt px-2 py-1.5 rounded-lg border border-slate-800 bg-slate-950 hover:border-cyan-500 text-xs font-semibold text-white text-left transition">ПК-17</button><button type="button" data-pick-station="ПК-18" class="station-opt px-2 py-1.5 rounded-lg border border-slate-800 bg-slate-950 hover:border-cyan-500 text-xs font-semibold text-white text-left transition">ПК-18</button><button type="button" data-pick-station="ПК-19" class="station-opt px-2 py-1.5 rounded-lg border border-slate-800 bg-slate-950 hover:border-cyan-500 text-xs font-semibold text-white text-left transition">ПК-19</button><button type="button" data-pick-station="ПК-20" class="station-opt px-2 py-1.5 rounded-lg border border-slate-800 bg-slate-950 hover:border-cyan-500 text-xs font-semibold text-white text-left transition">ПК-20</button><button type="button" data-pick-station="ПК-21" class="station-opt px-2 py-1.5 rounded-lg border border-slate-800 bg-slate-950 hover:border-cyan-500 text-xs font-semibold text-white text-left transition">ПК-21</button><button type="button" data-pick-station="ПК-22" class="station-opt px-2 py-1.5 rounded-lg border border-slate-800 bg-slate-950 hover:border-cyan-500 text-xs font-semibold text-white text-left transition">ПК-22</button><button type="button" data-pick-station="ПК-23" class="station-opt px-2 py-1.5 rounded-lg border border-slate-800 bg-slate-950 hover:border-cyan-500 text-xs font-semibold text-white text-left transition">ПК-23</button><button type="button" data-pick-station="ПК-24" class="station-opt px-2 py-1.5 rounded-lg border border-slate-800 bg-slate-950 hover:border-cyan-500 text-xs font-semibold text-white text-left transition">ПК-24</button><button type="button" data-pick-station="ПК-25" class="station-opt px-2 py-1.5 rounded-lg border border-slate-800 bg-slate-950 hover:border-cyan-500 text-xs font-semibold text-white text-left transition">ПК-25</button><button type="button" data-pick-station="ПК-26" class="station-opt px-2 py-1.5 rounded-lg border border-slate-800 bg-slate-950 hover:border-cyan-500 text-xs font-semibold text-white text-left transition">ПК-26</button><button type="button" data-pick-station="ПК-27" class="station-opt px-2 py-1.5 rounded-lg border border-slate-800 bg-slate-950 hover:border-cyan-500 text-xs font-semibold text-white text-left transition">ПК-27</button><button type="button" data-pick-station="ПК-28" class="station-opt px-2 py-1.5 rounded-lg border border-slate-800 bg-slate-950 hover:border-cyan-500 text-xs font-semibold text-white text-left transition">ПК-28</button>
+                </div>
+                <div class="flex flex-col gap-1">
+                  <div class="text-[10px] font-bold uppercase tracking-wider text-amber-400 px-1 pb-0.5 sticky top-0 bg-slate-900">VIP (29–48)</div>
+                  <button type="button" data-pick-station="ПК-29 (VIP)" class="station-opt px-2 py-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 hover:border-amber-400 text-xs font-semibold text-amber-300 text-left transition">ПК-29 <span class="text-[10px] opacity-80">VIP</span></button><button type="button" data-pick-station="ПК-30 (VIP)" class="station-opt px-2 py-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 hover:border-amber-400 text-xs font-semibold text-amber-300 text-left transition">ПК-30 <span class="text-[10px] opacity-80">VIP</span></button><button type="button" data-pick-station="ПК-31 (VIP)" class="station-opt px-2 py-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 hover:border-amber-400 text-xs font-semibold text-amber-300 text-left transition">ПК-31 <span class="text-[10px] opacity-80">VIP</span></button><button type="button" data-pick-station="ПК-32 (VIP)" class="station-opt px-2 py-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 hover:border-amber-400 text-xs font-semibold text-amber-300 text-left transition">ПК-32 <span class="text-[10px] opacity-80">VIP</span></button><button type="button" data-pick-station="ПК-33 (VIP)" class="station-opt px-2 py-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 hover:border-amber-400 text-xs font-semibold text-amber-300 text-left transition">ПК-33 <span class="text-[10px] opacity-80">VIP</span></button><button type="button" data-pick-station="ПК-34 (VIP)" class="station-opt px-2 py-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 hover:border-amber-400 text-xs font-semibold text-amber-300 text-left transition">ПК-34 <span class="text-[10px] opacity-80">VIP</span></button><button type="button" data-pick-station="ПК-35 (VIP)" class="station-opt px-2 py-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 hover:border-amber-400 text-xs font-semibold text-amber-300 text-left transition">ПК-35 <span class="text-[10px] opacity-80">VIP</span></button><button type="button" data-pick-station="ПК-36 (VIP)" class="station-opt px-2 py-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 hover:border-amber-400 text-xs font-semibold text-amber-300 text-left transition">ПК-36 <span class="text-[10px] opacity-80">VIP</span></button><button type="button" data-pick-station="ПК-37 (VIP)" class="station-opt px-2 py-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 hover:border-amber-400 text-xs font-semibold text-amber-300 text-left transition">ПК-37 <span class="text-[10px] opacity-80">VIP</span></button><button type="button" data-pick-station="ПК-38 (VIP)" class="station-opt px-2 py-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 hover:border-amber-400 text-xs font-semibold text-amber-300 text-left transition">ПК-38 <span class="text-[10px] opacity-80">VIP</span></button><button type="button" data-pick-station="ПК-39 (VIP)" class="station-opt px-2 py-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 hover:border-amber-400 text-xs font-semibold text-amber-300 text-left transition">ПК-39 <span class="text-[10px] opacity-80">VIP</span></button><button type="button" data-pick-station="ПК-40 (VIP)" class="station-opt px-2 py-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 hover:border-amber-400 text-xs font-semibold text-amber-300 text-left transition">ПК-40 <span class="text-[10px] opacity-80">VIP</span></button><button type="button" data-pick-station="ПК-41 (VIP)" class="station-opt px-2 py-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 hover:border-amber-400 text-xs font-semibold text-amber-300 text-left transition">ПК-41 <span class="text-[10px] opacity-80">VIP</span></button><button type="button" data-pick-station="ПК-42 (VIP)" class="station-opt px-2 py-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 hover:border-amber-400 text-xs font-semibold text-amber-300 text-left transition">ПК-42 <span class="text-[10px] opacity-80">VIP</span></button><button type="button" data-pick-station="ПК-43 (VIP)" class="station-opt px-2 py-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 hover:border-amber-400 text-xs font-semibold text-amber-300 text-left transition">ПК-43 <span class="text-[10px] opacity-80">VIP</span></button><button type="button" data-pick-station="ПК-44 (VIP)" class="station-opt px-2 py-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 hover:border-amber-400 text-xs font-semibold text-amber-300 text-left transition">ПК-44 <span class="text-[10px] opacity-80">VIP</span></button><button type="button" data-pick-station="ПК-45 (VIP)" class="station-opt px-2 py-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 hover:border-amber-400 text-xs font-semibold text-amber-300 text-left transition">ПК-45 <span class="text-[10px] opacity-80">VIP</span></button><button type="button" data-pick-station="ПК-46 (VIP)" class="station-opt px-2 py-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 hover:border-amber-400 text-xs font-semibold text-amber-300 text-left transition">ПК-46 <span class="text-[10px] opacity-80">VIP</span></button><button type="button" data-pick-station="ПК-47 (VIP)" class="station-opt px-2 py-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 hover:border-amber-400 text-xs font-semibold text-amber-300 text-left transition">ПК-47 <span class="text-[10px] opacity-80">VIP</span></button><button type="button" data-pick-station="ПК-48 (VIP)" class="station-opt px-2 py-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 hover:border-amber-400 text-xs font-semibold text-amber-300 text-left transition">ПК-48 <span class="text-[10px] opacity-80">VIP</span></button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div id="cart-items" class="flex flex-col gap-2 max-h-72 overflow-y-auto pr-1"></div>
+
+          <div>
+            <div class="text-[11px] font-medium text-slate-400 mb-1.5">Способ оплаты</div>
+            <div class="grid grid-cols-3 gap-1.5" id="payment-methods">
+              <button data-pay="cash" class="pay-btn px-2 py-2 rounded-xl border text-xs font-semibold flex flex-col items-center gap-1 transition">
+                <i data-lucide="banknote" class="w-4 h-4"></i>
+                <span>Наличные</span>
+              </button>
+              <button data-pay="card" class="pay-btn px-2 py-2 rounded-xl border text-xs font-semibold flex flex-col items-center gap-1 transition">
+                <i data-lucide="credit-card" class="w-4 h-4"></i>
+                <span>Карта</span>
+              </button>
+              <button data-pay="qr" class="pay-btn px-2 py-2 rounded-xl border text-xs font-semibold flex flex-col items-center gap-1 transition">
+                <i data-lucide="qr-code" class="w-4 h-4"></i>
+                <span>QR / Перевод</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="border-t border-slate-800 pt-3 flex flex-col gap-2">
+            <div class="flex justify-between text-xs text-slate-400">
+              <span>Подытог</span>
+              <span id="cart-subtotal">0 с</span>
+            </div>
+            <div class="flex justify-between items-baseline pt-1">
+              <span class="text-sm font-semibold text-slate-200">К оплате</span>
+              <span id="cart-total" class="text-2xl font-extrabold text-emerald-400">0 с</span>
+            </div>
+            <button id="btn-checkout" class="mt-1 w-full py-3 rounded-xl bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 disabled:opacity-40 disabled:cursor-not-allowed text-slate-950 font-bold text-sm shadow-lg shadow-emerald-500/20 transition flex items-center justify-center gap-2">
+              <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+              <span>Пробить чек</span>
+            </button>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: WAREHOUSE & SHOP STOCK ==================== -->
+    <section id="view-warehouse" class="view-section hidden flex-col gap-5">
+      <!-- Admin Read-only Notice -->
+      <div id="wh-admin-notice" class="hidden bg-slate-900/90 border border-cyan-500/30 rounded-2xl p-3.5 flex items-center gap-3 text-xs text-cyan-200">
+        <i data-lucide="lock" class="w-4 h-4 text-cyan-400 shrink-0"></i>
+        <span>Вы вошли как <strong>Админ</strong>. Редактирование цен, закупки и списания доступны только Владельцу.</span>
+      </div>
+
+      <!-- KPI Strip -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4">
+          <div class="text-xs text-slate-400 flex items-center justify-between">
+            <span>На складе</span>
+            <i data-lucide="warehouse" class="w-4 h-4 text-cyan-400"></i>
+          </div>
+          <div id="kpi-wh-qty" class="text-xl sm:text-2xl font-extrabold text-white mt-1">0 шт</div>
+          <div id="kpi-wh-cost" class="text-xs text-slate-400 mt-0.5">Себестоимость: 0 с</div>
+        </div>
+        <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4">
+          <div class="text-xs text-slate-400 flex items-center justify-between">
+            <span>В магазине (витрина)</span>
+            <i data-lucide="store" class="w-4 h-4 text-emerald-400"></i>
+          </div>
+          <div id="kpi-shop-qty" class="text-xl sm:text-2xl font-extrabold text-white mt-1">0 шт</div>
+          <div id="kpi-shop-retail" class="text-xs text-emerald-400/90 mt-0.5">В рознице: 0 с</div>
+        </div>
+        <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4">
+          <div class="text-xs text-slate-400 flex items-center justify-between">
+            <span>Мало на витрине</span>
+            <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-400"></i>
+          </div>
+          <div id="kpi-low-count" class="text-xl sm:text-2xl font-extrabold text-amber-400 mt-1">0 поз.</div>
+          <div class="text-xs text-slate-400 mt-0.5">Нужно пополнить со склада</div>
+        </div>
+        <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4">
+          <div class="text-xs text-slate-400 flex items-center justify-between">
+            <span>Всего позиций</span>
+            <i data-lucide="package" class="w-4 h-4 text-violet-400"></i>
+          </div>
+          <div id="kpi-sku-count" class="text-xl sm:text-2xl font-extrabold text-white mt-1">0</div>
+          <div id="kpi-total-cost" class="text-xs text-slate-400 mt-0.5">Общий капитал: 0 с</div>
+        </div>
+      </div>
+
+      <!-- Toolbar -->
+      <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-3.5 flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-open-supply" class="owner-only inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs sm:text-sm transition">
+            <i data-lucide="package-plus" class="w-4 h-4"></i>
+            <span>Приход на склад</span>
+          </button>
+          <button id="btn-open-transfer" class="transfer-allowed inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs sm:text-sm transition">
+            <i data-lucide="arrow-right-left" class="w-4 h-4"></i>
+            <span>Склад → Магазин</span>
+          </button>
+          <button id="btn-open-writeoff" class="owner-only inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-rose-300 font-semibold text-xs sm:text-sm transition">
+            <i data-lucide="minus-circle" class="w-4 h-4"></i>
+            <span>Списание</span>
+          </button>
+          <button id="btn-open-add-product" class="owner-only inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-semibold text-xs sm:text-sm transition">
+            <i data-lucide="plus" class="w-4 h-4"></i>
+            <span>Новый товар</span>
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="relative flex-1 sm:w-56">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+            <input id="wh-search" type="search" autocomplete="off" name="wh_search_filter" placeholder="Фильтр по названию..." class="w-full pl-9 pr-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500" />
+          </div>
+          <select id="wh-cat-filter" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs sm:text-sm text-slate-200 focus:outline-none focus:border-cyan-500">
+            <option value="all">Все категории</option>
+          </select>
+          <button id="wh-low-only" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs font-medium text-slate-300 hover:border-amber-500/50 transition">
+            Мало на витрине
+          </button>
+        </div>
+      </div>
+
+      <!-- Inventory Table -->
+      <div class="bg-slate-900/80 border border-slate-800 rounded-2xl overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-800 bg-slate-950/60 text-[11px] uppercase tracking-wider text-slate-400">
+                <th class="py-3 px-4 font-semibold">Товар</th>
+                <th class="py-3 px-3 font-semibold text-right">Цена</th>
+                <th class="py-3 px-3 font-semibold text-center">Склад</th>
+                <th class="py-3 px-3 font-semibold text-center">Магазин</th>
+                <th class="py-3 px-3 font-semibold text-right hidden md:table-cell owner-only-col">Маржа</th>
+                <th class="py-3 px-4 font-semibold text-right">Действия</th>
+              </tr>
+            </thead>
+            <tbody id="wh-table-body" class="divide-y divide-slate-800/80 text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: SHIFT & REVISION ==================== -->
+    <section id="view-shift" class="view-section hidden flex-col gap-5">
+      <!-- Active Shift Panel -->
+      <div id="shift-active-card" class="bg-slate-900/80 border border-slate-800 rounded-2xl p-5"></div>
+
+      <!-- Revision / Close Shift Form (Shown when shift is active & user clicks Close) -->
+      <div id="shift-revision-panel" class="hidden bg-slate-900/90 border border-cyan-500/40 rounded-2xl p-5 flex-col gap-4 animate-fade">
+        <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-3">
+          <div>
+            <h3 class="text-base font-bold text-white flex items-center gap-2">
+              <i data-lucide="clipboard-list" class="w-5 h-5 text-cyan-400"></i>
+              Закрытие смены и Ревизия витрины
+            </h3>
+            <p class="text-xs text-slate-400 mt-0.5">Пересчитайте наличные в кассе и фактический остаток товаров на витрине. Расхождения попадут в Z-отчет владельцу.</p>
+          </div>
+          <button id="btn-cancel-revision" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300">Скрыть</button>
+        </div>
+
+        <!-- 1. GameClass Shift Closing (ON TOP) -->
+        <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5 flex flex-col gap-3">
+          <div class="text-xs font-bold text-white flex items-center gap-1.5">
+            <i data-lucide="monitor" class="w-4 h-4 text-cyan-400"></i>
+            <span>Завершение смены GameClass (компьютеры) и сверка</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
+            <div>
+              <label for="rev-gameclass-total" class="block text-[11px] text-slate-400 mb-1">🎮 Выручка GameClass (с)</label>
+              <input id="rev-gameclass-total" type="number" min="0" placeholder="0" class="rev-calc-inp w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm font-bold text-white focus:outline-none focus:border-cyan-500" />
+            </div>
+            <div class="owner-only">
+              <div class="text-[11px] text-slate-400">🥤 Выручка бара (авто)</div>
+              <div id="rev-bar-auto" class="text-lg font-extrabold text-cyan-300 mt-0.5">0 с</div>
+              <div class="text-[11px] text-slate-500">По чекам программы</div>
+            </div>
+            <div class="owner-only">
+              <div class="text-[11px] text-slate-400">Должно быть (с монетами)</div>
+              <div id="rev-expected-cash" class="text-lg font-extrabold text-white mt-0.5">0 с</div>
+              <div id="rev-cash-formula" class="text-[11px] text-slate-500">Монеты + GameClass + Бар − Расх.</div>
+            </div>
+            <div class="owner-only">
+              <div class="text-[11px] text-slate-400">⚖️ Сверка кассы</div>
+              <div id="rev-cash-diff" class="text-lg font-extrabold text-emerald-400 mt-0.5">0 с</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Unified Single Cash Register (Bills & Coins SEPARATE) -->
+        <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5 flex flex-col gap-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="text-xs font-bold text-white flex items-center gap-1.5">
+              <i data-lucide="wallet" class="w-4 h-4 text-emerald-400"></i>
+              <span>Общая касса (купюры и монеты отдельно)</span>
+            </div>
+            <div class="text-xs font-bold text-emerald-400">Выручка (купюры + безнал): <span id="rev-actual-total-label">0 с</span></div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+            <div>
+              <label for="rev-actual-cash" class="block text-[11px] text-slate-400 mb-1">💵 Наличные купюры (без монет, с)</label>
+              <input id="rev-actual-cash" type="number" min="0" placeholder="0" class="rev-calc-inp w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm font-bold text-white focus:outline-none focus:border-cyan-500" />
+            </div>
+            <div>
+              <label for="rev-actual-beznal" class="block text-[11px] text-slate-400 mb-1">💳 Карта / QR (с)</label>
+              <input id="rev-actual-beznal" type="number" min="0" placeholder="0" class="rev-calc-inp w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm font-bold text-white focus:outline-none focus:border-cyan-500" />
+            </div>
+            <div>
+              <label for="rev-coins-next" class="block text-[11px] text-slate-400 mb-1">🪙 Монеты отдельно (на след. смену, с)</label>
+              <input id="rev-coins-next" type="number" min="0" placeholder="0" class="rev-calc-inp w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm font-bold text-white focus:outline-none focus:border-amber-500" />
+            </div>
+            <div>
+              <label for="rev-club-expense" class="block text-[11px] text-slate-400 mb-1">💸 Расходы из кассы (с)</label>
+              <input id="rev-club-expense" type="number" min="0" placeholder="0" class="rev-calc-inp w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm font-bold text-white focus:outline-none focus:border-rose-500" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Showcase Items Audit -->
+        <div class="overflow-x-auto border border-slate-800 rounded-xl">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-800 bg-slate-950/70 text-[11px] uppercase tracking-wider text-slate-400">
+                <th class="py-2.5 px-3 font-semibold">Товар на витрине</th>
+                <th class="py-2.5 px-3 font-semibold text-center">По системе</th>
+                <th class="py-2.5 px-3 font-semibold text-center">Факт (пересчет)</th>
+                <th class="py-2.5 px-3 font-semibold text-right">Разница</th>
+              </tr>
+            </thead>
+            <tbody id="rev-items-body" class="divide-y divide-slate-800/80 text-xs sm:text-sm"></tbody>
+          </table>
+        </div>
+
+        <!-- Summary & Confirm -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
+          <div class="flex flex-col gap-1.5">
+            <div id="rev-stock-summary" class="text-xs font-semibold text-emerald-400">Расхождений по витрине нет</div>
+            <label class="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+              <input id="rev-apply-counts" type="checkbox" checked class="rounded border-slate-700 bg-slate-950 text-cyan-500 focus:ring-0" />
+              <span>Привести остатки витрины к фактическим после закрытия</span>
+            </label>
+          </div>
+          <div class="flex items-center gap-2">
+            <input id="rev-note" type="text" placeholder="Комментарий к смене..." class="px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500" />
+            <button id="btn-confirm-close-shift" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-cyan-500 to-emerald-500 hover:from-cyan-400 hover:to-emerald-400 text-slate-950 font-bold text-xs sm:text-sm transition shrink-0">
+              Закрыть смену (Z-отчет)
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Shift History (Z-Reports) -->
+      <div class="owner-only bg-slate-900/80 border border-slate-800 rounded-2xl overflow-hidden">
+        <div class="px-4 py-3.5 border-b border-slate-800 flex items-center justify-between">
+          <h3 class="font-bold text-sm text-white">История закрытых смен (Z-отчеты)</h3>
+          <span id="shifts-count-label" class="text-xs text-slate-400">0 смен</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-800 bg-slate-950/60 text-[11px] uppercase tracking-wider text-slate-400">
+                <th class="py-3 px-4 font-semibold">Смена</th>
+                <th class="py-3 px-3 font-semibold">Админ</th>
+                <th class="py-3 px-3 font-semibold text-right">Выручка</th>
+                <th class="py-3 px-3 font-semibold text-right">Касса (разница)</th>
+                <th class="py-3 px-3 font-semibold text-right">Витрина (разница)</th>
+                <th class="py-3 px-4 font-semibold text-right">Детали</th>
+              </tr>
+            </thead>
+            <tbody id="shifts-table-body" class="divide-y divide-slate-800/80 text-xs sm:text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 4: REPORTS & HISTORY (OWNER) ==================== -->
+    <section id="view-reports" class="view-section hidden flex-col gap-5">
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4">
+          <div class="text-xs text-slate-400">Выручка (продажи)</div>
+          <div id="rep-revenue" class="text-2xl font-extrabold text-emerald-400 mt-1">0 с</div>
+          <div id="rep-sales-count" class="text-xs text-slate-400 mt-0.5">Чеков: 0</div>
+        </div>
+        <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4">
+          <div class="text-xs text-slate-400">Чистая прибыль</div>
+          <div id="rep-profit" class="text-2xl font-extrabold text-cyan-400 mt-1">0 с</div>
+          <div id="rep-avg-check" class="text-xs text-slate-400 mt-0.5">Средний чек: 0 с</div>
+        </div>
+        <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4">
+          <div class="text-xs text-slate-400">Оплата по типам</div>
+          <div class="mt-1.5 flex flex-col gap-0.5 text-xs">
+            <div class="flex justify-between"><span class="text-slate-400">Наличные:</span><span id="rep-cash" class="font-semibold text-white">0 с</span></div>
+            <div class="flex justify-between"><span class="text-slate-400">Карта:</span><span id="rep-card" class="font-semibold text-white">0 с</span></div>
+            <div class="flex justify-between"><span class="text-slate-400">QR / Перевод:</span><span id="rep-qr" class="font-semibold text-white">0 с</span></div>
+          </div>
+        </div>
+        <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4">
+          <div class="text-xs text-slate-400">Закупки и списания</div>
+          <div class="mt-1.5 flex flex-col gap-1 text-xs">
+            <div class="flex justify-between"><span class="text-slate-400">Приход на склад:</span><span id="rep-supply-sum" class="font-semibold text-emerald-300">0 с</span></div>
+            <div class="flex justify-between"><span class="text-slate-400">Списания (себест.):</span><span id="rep-writeoff-sum" class="font-semibold text-rose-400">0 с</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-1.5" id="log-filters">
+          <button data-logfilter="all" class="log-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold border transition">Все операции</button>
+          <button data-logfilter="sale" class="log-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold border transition">Продажи</button>
+          <button data-logfilter="supply" class="log-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold border transition">Приходы</button>
+          <button data-logfilter="transfer" class="log-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold border transition">Склад → Магазин</button>
+          <button data-logfilter="writeoff" class="log-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold border transition">Списания</button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button id="btn-export-csv" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition">
+            <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 text-emerald-400"></i>
+            <span>Экспорт CSV</span>
+          </button>
+          <button id="btn-export-json" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition">
+            <i data-lucide="download" class="w-3.5 h-3.5 text-cyan-400"></i>
+            <span>Бэкап JSON</span>
+          </button>
+          <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition cursor-pointer">
+            <i data-lucide="upload" class="w-3.5 h-3.5 text-violet-400"></i>
+            <span>Загрузить JSON</span>
+            <input id="input-import-json" type="file" accept=".json" class="hidden" />
+          </label>
+          <button id="btn-reset-demo" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-xs font-semibold text-rose-300 transition">
+            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+            <span>Сброс</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="bg-slate-900/80 border border-slate-800 rounded-2xl overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-800 bg-slate-950/60 text-[11px] uppercase tracking-wider text-slate-400">
+                <th class="py-3 px-4 font-semibold">Время</th>
+                <th class="py-3 px-3 font-semibold">Тип</th>
+                <th class="py-3 px-3 font-semibold">Детали и сотрудник</th>
+                <th class="py-3 px-3 font-semibold text-right">Сумма</th>
+                <th class="py-3 px-4 font-semibold text-right">Возврат</th>
+              </tr>
+            </thead>
+            <tbody id="log-table-body" class="divide-y divide-slate-800/80 text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 5: SETTINGS (CLOUD, TELEGRAM, STAFF) ==================== -->
+    <section id="view-settings" class="view-section hidden flex-col gap-5">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+
+        <!-- Staff & Security -->
+        <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 flex flex-col gap-4">
+          <div class="flex items-center gap-2 border-b border-slate-800 pb-3">
+            <i data-lucide="users" class="w-5 h-5 text-cyan-400"></i>
+            <h3 class="font-bold text-base text-white">Клуб, роли и ПИН-коды</h3>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="set-club-name" class="block text-xs text-slate-400 mb-1">Название клуба</label>
+              <input id="set-club-name" type="text" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-cyan-500" />
+            </div>
+            <div>
+              <label for="set-owner-pin" class="block text-xs text-slate-400 mb-1">ПИН владельца (4 цифры)</label>
+              <input id="set-owner-pin" type="text" maxlength="4" pattern="\d{4}" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white font-mono focus:outline-none focus:border-cyan-500" />
+            </div>
+          </div>
+
+          <label class="inline-flex items-center gap-2.5 text-xs text-slate-300 cursor-pointer bg-slate-950/70 border border-slate-800 rounded-xl p-3">
+            <input id="set-admin-transfer" type="checkbox" class="rounded border-slate-700 bg-slate-900 text-cyan-500 focus:ring-0" />
+            <span>Разрешить админам переносить товар «Склад → Магазин» (выкл. = только Владелец)</span>
+          </label>
+
+          <button id="btn-save-general" class="self-start px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs transition">Сохранить общие настройки</button>
+
+          <!-- Admins List -->
+          <div class="border-t border-slate-800 pt-3 flex flex-col gap-2.5">
+            <div class="text-xs font-bold text-slate-300">Сотрудники (Админы / Кассиры)</div>
+            <div id="admins-list" class="flex flex-col gap-2"></div>
+            <form id="form-add-admin" class="grid grid-cols-12 gap-2 pt-1">
+              <input id="new-admin-name" type="text" required placeholder="Имя админа (напр. Тимур)" class="col-span-6 px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none focus:border-cyan-500" />
+              <input id="new-admin-pin" type="text" required maxlength="4" placeholder="ПИН (4 ц.)" class="col-span-3 px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white font-mono text-center focus:outline-none focus:border-cyan-500" />
+              <button type="submit" class="col-span-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-emerald-300 transition">+ Добавить</button>
+            </form>
+          </div>
+        </div>
+
+        <!-- Cloud Sync & Telegram -->
+        <div class="flex flex-col gap-5">
+          <!-- Supabase Cloud Sync -->
+          <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 flex flex-col gap-3.5">
+            <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+              <div class="flex items-center gap-2">
+                <i data-lucide="cloud" class="w-5 h-5 text-emerald-400"></i>
+                <h3 class="font-bold text-base text-white">Облачная синхронизация (Supabase)</h3>
+              </div>
+              <button id="btn-copy-sql" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-semibold text-cyan-300 transition">Копировать SQL</button>
+            </div>
+            <p class="text-xs text-slate-400">Подключите бесплатный проект Supabase, чтобы касса в клубе и ваш телефон работали с одной общей базой в реальном времени.</p>
+            <div class="grid grid-cols-1 gap-2.5">
+              <div>
+                <label for="set-sb-url" class="block text-xs text-slate-400 mb-1">Supabase Project URL</label>
+                <input id="set-sb-url" type="url" placeholder="https://xxxxxxxxxxxx.supabase.co" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white font-mono focus:outline-none focus:border-emerald-500" />
+              </div>
+              <div>
+                <label for="set-sb-key" class="block text-xs text-slate-400 mb-1">Supabase Anon Public Key</label>
+                <input id="set-sb-key" type="text" autocomplete="off" spellcheck="false" style="-webkit-text-security:disc;" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6..." class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white font-mono focus:outline-none focus:border-emerald-500" />
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 pt-1">
+              <button id="btn-save-cloud" class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition">Сохранить и синхронизировать</button>
+              <button id="btn-pull-cloud" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition">Загрузить из облака</button>
+            </div>
+          </div>
+
+          <!-- Telegram Notifications -->
+          <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 flex flex-col gap-3.5">
+            <div class="flex items-center gap-2 border-b border-slate-800 pb-3">
+              <i data-lucide="send" class="w-5 h-5 text-sky-400"></i>
+              <h3 class="font-bold text-base text-white">Уведомления владельцу в Telegram</h3>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label for="set-tg-token" class="block text-xs text-slate-400 mb-1">Telegram Bot Token</label>
+                <input id="set-tg-token" type="text" autocomplete="off" spellcheck="false" style="-webkit-text-security:disc;" placeholder="123456:ABC-DEF..." class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white font-mono focus:outline-none focus:border-sky-500" />
+              </div>
+              <div>
+                <label for="set-tg-chat" class="block text-xs text-slate-400 mb-1">Ваш Chat ID</label>
+                <input id="set-tg-chat" type="text" placeholder="123456789" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white font-mono focus:outline-none focus:border-sky-500" />
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-3 text-xs text-slate-300">
+              <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                <input id="set-tg-shift" type="checkbox" class="rounded border-slate-700 bg-slate-950 text-sky-500 focus:ring-0" />
+                <span>Z-отчет смены</span>
+              </label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                <input id="set-tg-refund" type="checkbox" class="rounded border-slate-700 bg-slate-950 text-sky-500 focus:ring-0" />
+                <span>Возвраты чеков</span>
+              </label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                <input id="set-tg-writeoff" type="checkbox" class="rounded border-slate-700 bg-slate-950 text-sky-500 focus:ring-0" />
+                <span>Списания</span>
+              </label>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 pt-1">
+              <button id="btn-save-tg" class="px-3.5 py-2 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-xs transition">Сохранить Telegram</button>
+              <button id="btn-test-tg" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-sky-300 transition">Отправить тест</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== MODAL CONTAINER ==================== -->
+  <div id="modal-backdrop" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/80 backdrop-blur-sm p-4">
+    <div id="modal-box" class="w-full max-w-md bg-slate-900 border border-slate-700/80 rounded-2xl shadow-2xl overflow-hidden animate-fade">
+      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-800">
+        <h3 id="modal-title" class="font-bold text-base text-white">Заголовок</h3>
+        <button id="modal-close" class="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="modal-body" class="p-5 max-h-[80vh] overflow-y-auto"></div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = 'cyberbar_pos_state_v2';
+      const CATEGORIES = ['Энергетики', 'Напитки', 'Снеки', 'Еда / Фастфуд', 'Кофе / Чай'];
+
+      const SUPABASE_SQL = `-- Выполните в Supabase -> SQL Editor:
+create table if not exists public.cyberbar_state (
+  id text primary key,
+  data jsonb not null,
+  updated_at timestamptz not null default now()
+);
+alter table public.cyberbar_state enable row level security;
+drop policy if exists "allow_all_cyberbar" on public.cyberbar_state;
+create policy "allow_all_cyberbar" on public.cyberbar_state
+  for all using (true) with check (true);`;
+
+      const DEFAULT_PRODUCTS = [
+        { id: 'p1', name: 'Gorilla Energy 0.45л', category: 'Энергетики', emoji: '⚡', buyPrice: 75, sellPrice: 120, warehouseQty: 48, shopQty: 14, minShop: 6 },
+        { id: 'p2', name: 'Flash Up Energy 0.45л', category: 'Энергетики', emoji: '🔋', buyPrice: 60, sellPrice: 100, warehouseQty: 36, shopQty: 12, minShop: 6 },
+        { id: 'p3', name: 'Red Bull 0.25л', category: 'Энергетики', emoji: '🐂', buyPrice: 120, sellPrice: 190, warehouseQty: 24, shopQty: 4, minShop: 6 },
+        { id: 'p4', name: 'Coca-Cola 0.5л', category: 'Напитки', emoji: '🥤', buyPrice: 55, sellPrice: 95, warehouseQty: 40, shopQty: 16, minShop: 8 },
+        { id: 'p5', name: 'Вода Legend 0.5л', category: 'Напитки', emoji: '💧', buyPrice: 22, sellPrice: 50, warehouseQty: 60, shopQty: 20, minShop: 10 },
+        { id: 'p6', name: "Lay's Сметана и зелень", category: 'Снеки', emoji: '🥔', buyPrice: 95, sellPrice: 150, warehouseQty: 20, shopQty: 8, minShop: 5 },
+        { id: 'p7', name: 'Сухарики Кириешки', category: 'Снеки', emoji: '🥖', buyPrice: 25, sellPrice: 55, warehouseQty: 30, shopQty: 15, minShop: 5 },
+        { id: 'p8', name: 'Snickers Super', category: 'Снеки', emoji: '🍫', buyPrice: 65, sellPrice: 110, warehouseQty: 25, shopQty: 10, minShop: 5 },
+        { id: 'p9', name: 'Хот-дог фирменный', category: 'Еда / Фастфуд', emoji: '🌭', buyPrice: 85, sellPrice: 160, warehouseQty: 15, shopQty: 4, minShop: 5 },
+        { id: 'p10', name: 'Сэндвич с курицей', category: 'Еда / Фастфуд', emoji: '🥪', buyPrice: 110, sellPrice: 200, warehouseQty: 10, shopQty: 6, minShop: 4 },
+        { id: 'p11', name: 'Доширак говядина', category: 'Еда / Фастфуд', emoji: '🍜', buyPrice: 45, sellPrice: 90, warehouseQty: 35, shopQty: 12, minShop: 6 },
+        { id: 'p12', name: 'Кофе Американо', category: 'Кофе / Чай', emoji: '☕', buyPrice: 20, sellPrice: 70, warehouseQty: 50, shopQty: 18, minShop: 8 }
+      ];
+
+      function createDefaultState() {
+        return {
+          products: JSON.parse(JSON.stringify(DEFAULT_PRODUCTS)),
+          logs: [],
+          activeShift: null,
+          shifts: [],
+          lastCoins: 0,
+          settings: {
+            clubName: 'CyberBar',
+            ownerPin: '0000',
+            allowAdminTransfer: false,
+            admins: [
+              { id: 'adm1', name: 'Админ 1', pin: '1111' },
+              { id: 'adm2', name: 'Админ 2', pin: '2222' },
+              { id: 'adm3', name: 'Админ 3', pin: '3333' },
+              { id: 'adm4', name: 'Админ 4', pin: '4444' },
+              { id: 'adm5', name: 'Админ 5', pin: '5555' }
+            ],
+            supabaseUrl: '',
+            supabaseKey: '',
+            tgToken: '',
+            tgChatId: '',
+            tgNotifyShift: true,
+            tgNotifyRefund: true,
+            tgNotifyWriteoff: true
+          }
+        };
+      }
+
+      let state = loadState();
+      const SESSION_KEY = 'cyberbar_session_user_v1';
+      function loadSessionUser() {
+        try {
+          const raw = localStorage.getItem(SESSION_KEY);
+          if (raw) {
+            const u = JSON.parse(raw);
+            if (u && (u.role === 'owner' || u.role === 'admin') && u.name) return u;
+          }
+        } catch (e) {}
+        return null;
+      }
+      function saveSessionUser(u) {
+        try {
+          if (u) localStorage.setItem(SESSION_KEY, JSON.stringify(u));
+          else localStorage.removeItem(SESSION_KEY);
+        } catch (e) {}
+      }
+
+      let ui = {
+        currentUser: loadSessionUser() || { role: 'owner', name: 'Владелец' },
+        pinBuffer: '',
+        activeTab: 'shop',
+        shopSearch: '',
+        shopCategory: 'all',
+        shopInStockOnly: false,
+        cart: {},
+        paymentMethod: 'cash',
+        station: 'Бар (на вынос)',
+        discountPct: 0,
+        whSearch: '',
+        whCategory: 'all',
+        whLowOnly: false,
+        logFilter: 'all',
+        revisionOpen: false,
+        revisionCounts: {},
+        cloudStatus: 'local' // local | syncing | synced | error
+      };
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('cyberbar_pos_state_v1');
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            const def = createDefaultState();
+            return {
+              products: Array.isArray(parsed.products) ? parsed.products : def.products,
+              logs: Array.isArray(parsed.logs) ? parsed.logs : [],
+              activeShift: parsed.activeShift || null,
+              shifts: Array.isArray(parsed.shifts) ? parsed.shifts : [],
+              lastCoins: Number(parsed.lastCoins) || 0,
+              settings: Object.assign({}, def.settings, parsed.settings || {})
+            };
+          }
+        } catch (e) { /* ignore */ }
+        return createDefaultState();
+      }
+
+      function saveState(syncToCloud = true) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) { /* ignore */ }
+        if (syncToCloud && isCloudConfigured()) {
+          pushToSupabase();
+        }
+      }
+
+      function isOwner() {
+        return ui.currentUser && ui.currentUser.role === 'owner';
+      }
+
+      function canTransfer() {
+        return isOwner() || !!state.settings.allowAdminTransfer;
+      }
+
+      function isCloudConfigured() {
+        const u = (state.settings.supabaseUrl || '').trim();
+        const k = (state.settings.supabaseKey || '').trim();
+        return u.startsWith('https://') && k.length > 10;
+      }
+
+      function fmtMoney(n) {
+        const val = Math.round(Number(n) || 0);
+        return val.toLocaleString('ru-RU') + ' с';
+      }
+
+      function fmtTime(iso) {
+        const d = new Date(iso);
+        if (isNaN(d.getTime())) return '—';
+        return d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) +
+          ' · ' + d.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' });
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function showToast(message, type = 'success') {
+        const container = document.getElementById('toast-container');
+        const el = document.createElement('div');
+        const styles = {
+          success: 'bg-emerald-950/95 border-emerald-500/50 text-emerald-200',
+          info: 'bg-cyan-950/95 border-cyan-500/50 text-cyan-200',
+          error: 'bg-rose-950/95 border-rose-500/50 text-rose-200'
+        };
+        el.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-xl text-xs sm:text-sm font-medium animate-fade ${styles[type] || styles.info}`;
+        el.textContent = message;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transition = 'opacity 0.25s ease';
+          setTimeout(() => el.remove(), 260);
+        }, 2800);
+      }
+
+      function getProduct(id) {
+        return state.products.find(p => p.id === id);
+      }
+
+      function getLowStockCount() {
+        return state.products.filter(p => p.shopQty <= p.minShop).length;
+      }
+
+      function getCurrentShiftSales() {
+        if (!state.activeShift) return state.logs.filter(l => l.type === 'sale' && !l.refunded);
+        return state.logs.filter(l => l.type === 'sale' && !l.refunded && l.shiftId === state.activeShift.id);
+      }
+
+      // ==================== CLOUD SYNC (SUPABASE) & TELEGRAM ====================
+      function getSupabaseBase() {
+        return state.settings.supabaseUrl.trim().replace(/\/rest\/v1\/?$/i, '').replace(/\/+$/, '');
+      }
+
+      function getSupabaseHeaders(key, extra = {}) {
+        const headers = Object.assign({ 'apikey': key }, extra);
+        if (key.startsWith('eyJ')) {
+          headers['Authorization'] = 'Bearer ' + key;
+        }
+        return headers;
+      }
+
+      async function pushToSupabase(showFeedback = false) {
+        if (!isCloudConfigured()) return false;
+        const base = getSupabaseBase();
+        const key = state.settings.supabaseKey.trim();
+        ui.cloudStatus = 'syncing';
+        renderCloudBadge();
+        try {
+          const res = await fetch(`${base}/rest/v1/cyberbar_state?on_conflict=id`, {
+            method: 'POST',
+            headers: getSupabaseHeaders(key, {
+              'Content-Type': 'application/json',
+              'Prefer': 'resolution=merge-duplicates'
+            }),
+            body: JSON.stringify({ id: 'main', data: state, updated_at: new Date().toISOString() })
+          });
+          if (!res.ok) {
+            const errTxt = await res.text().catch(() => '');
+            throw new Error(`HTTP ${res.status}${errTxt ? ': ' + errTxt.slice(0, 80) : ''}`);
+          }
+          ui.cloudStatus = 'synced';
+          renderCloudBadge();
+          if (showFeedback) showToast('Данные синхронизированы с Supabase', 'success');
+          return true;
+        } catch (err) {
+          ui.cloudStatus = 'error';
+          renderCloudBadge();
+          if (showFeedback) showToast('Ошибка Supabase (' + (err.message || 'сеть') + ')', 'error');
+          return false;
+        }
+      }
+
+      async function pullFromSupabase(showFeedback = false) {
+        if (!isCloudConfigured()) return false;
+        const base = getSupabaseBase();
+        const key = state.settings.supabaseKey.trim();
+        ui.cloudStatus = 'syncing';
+        renderCloudBadge();
+        try {
+          const res = await fetch(`${base}/rest/v1/cyberbar_state?id=eq.main&select=data`, {
+            headers: getSupabaseHeaders(key)
+          });
+          if (!res.ok) {
+            const errTxt = await res.text().catch(() => '');
+            throw new Error(`HTTP ${res.status}${errTxt ? ': ' + errTxt.slice(0, 80) : ''}`);
+          }
+          const rows = await res.json();
+          if (Array.isArray(rows) && rows.length > 0 && rows[0].data) {
+            const remote = rows[0].data;
+            const localSettings = state.settings;
+            state = Object.assign(createDefaultState(), remote);
+            state.settings = Object.assign({}, state.settings, {
+              supabaseUrl: localSettings.supabaseUrl || state.settings.supabaseUrl,
+              supabaseKey: localSettings.supabaseKey || state.settings.supabaseKey,
+              tgToken: state.settings.tgToken || localSettings.tgToken || '',
+              tgChatId: state.settings.tgChatId || localSettings.tgChatId || ''
+            });
+            saveState(false);
+            renderAll();
+            if (showFeedback) showToast('Данные загружены из облака Supabase', 'success');
+          } else if (showFeedback) {
+            showToast('В облаке пока нет записи — сохраняем текущие данные', 'info');
+            await pushToSupabase(true);
+          }
+          ui.cloudStatus = 'synced';
+          renderCloudBadge();
+          return true;
+        } catch (err) {
+          ui.cloudStatus = 'error';
+          renderCloudBadge();
+          if (showFeedback) showToast('Не удалось загрузить из Supabase', 'error');
+          return false;
+        }
+      }
+
+      async function sendTelegram(text, showFeedback = false) {
+        const token = (state.settings.tgToken || '').trim();
+        const chatId = (state.settings.tgChatId || '').trim();
+        if (!token || !chatId) {
+          if (showFeedback) showToast('Укажите Bot Token и Chat ID в настройках', 'error');
+          return false;
+        }
+        try {
+          const res = await fetch(`https://api.telegram.org/bot${encodeURIComponent(token)}/sendMessage`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ chat_id: chatId, text, parse_mode: 'HTML' })
+          });
+          if (!res.ok) throw new Error('TG HTTP ' + res.status);
+          if (showFeedback) showToast('Сообщение отправлено в Telegram', 'success');
+          return true;
+        } catch (err) {
+          if (showFeedback) showToast('Ошибка отправки в Telegram (проверьте токен и Chat ID)', 'error');
+          return false;
+        }
+      }
+
+      function renderCloudBadge() {
+        const dot = document.getElementById('cloud-status-dot');
+        const txt = document.getElementById('cloud-status-text');
+        if (!isCloudConfigured()) {
+          dot.className = 'w-1.5 h-1.5 rounded-full bg-slate-500';
+          txt.textContent = 'Локальный режим';
+        } else if (ui.cloudStatus === 'syncing') {
+          dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse';
+          txt.textContent = 'Синхронизация...';
+        } else if (ui.cloudStatus === 'error') {
+          dot.className = 'w-1.5 h-1.5 rounded-full bg-rose-500';
+          txt.textContent = 'Ошибка облака';
+        } else {
+          dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400';
+          txt.textContent = 'Облако подключено';
+        }
+      }
+
+      // ==================== AUTH / PIN ====================
+      function openAuthOverlay() {
+        ui.pinBuffer = '';
+        document.getElementById('auth-error').textContent = '';
+        document.getElementById('auth-club-title').textContent = (state.settings.clubName || 'CyberBar') + ' POS';
+        renderPinDots();
+
+
+
+        const ov = document.getElementById('auth-overlay');
+        ov.classList.remove('hidden');
+        ov.classList.add('flex');
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function closeAuthOverlay() {
+        const ov = document.getElementById('auth-overlay');
+        ov.classList.add('hidden');
+        ov.classList.remove('flex');
+      }
+
+      function renderPinDots() {
+        const dots = document.querySelectorAll('#pin-dots span');
+        dots.forEach((d, i) => {
+          const filled = i < ui.pinBuffer.length;
+          d.className = 'w-3.5 h-3.5 rounded-full border transition ' + (
+            filled ? 'border-cyan-400 bg-cyan-400 scale-110' : 'border-slate-600 bg-slate-950'
+          );
+        });
+      }
+
+      function tryLoginWithPin(pin) {
+        if (pin === state.settings.ownerPin) {
+          ui.currentUser = { role: 'owner', name: 'Владелец' };
+          saveSessionUser(ui.currentUser);
+          closeAuthOverlay();
+          renderAll();
+          showToast('Вход выполнен: Владелец (полный доступ)', 'success');
+          if (isCloudConfigured()) pullFromSupabase(false);
+          return;
+        }
+        const adm = state.settings.admins.find(a => a.pin === pin);
+        if (adm) {
+          ui.currentUser = { role: 'admin', name: adm.name };
+          saveSessionUser(ui.currentUser);
+          if (ui.activeTab === 'reports' || ui.activeTab === 'settings') {
+            ui.activeTab = 'shop';
+          }
+          closeAuthOverlay();
+          renderAll();
+          showToast(`Вход выполнен: ${adm.name} (Админ / Касса)`, 'info');
+          if (isCloudConfigured()) pullFromSupabase(false);
+          return;
+        }
+        document.getElementById('auth-error').textContent = 'Неверный ПИН-код';
+        ui.pinBuffer = '';
+        renderPinDots();
+      }
+
+      // ==================== RENDERING ====================
+      function renderAll() {
+        renderHeader();
+        renderRoleVisibility();
+        renderTabs();
+        if (ui.activeTab === 'shop') {
+          renderShopCategories();
+          renderShopGrid();
+          renderCart();
+        } else if (ui.activeTab === 'warehouse') {
+          renderWarehouseKPIs();
+          renderWarehouseFilters();
+          renderWarehouseTable();
+        } else if (ui.activeTab === 'shift') {
+          renderShiftView();
+        } else if (ui.activeTab === 'reports') {
+          renderReports();
+        } else if (ui.activeTab === 'settings') {
+          renderSettings();
+        }
+        if (window.lucide) {
+          lucide.createIcons();
+        }
+      }
+
+      function renderRoleVisibility() {
+        const owner = isOwner();
+        document.querySelectorAll('.owner-only').forEach(el => {
+          el.classList.toggle('hidden', !owner);
+        });
+        document.querySelectorAll('.owner-only-col').forEach(el => {
+          if (!owner) el.classList.add('hidden');
+          else el.classList.remove('hidden');
+        });
+        document.querySelectorAll('.transfer-allowed').forEach(el => {
+          el.classList.toggle('hidden', !canTransfer());
+        });
+        const notice = document.getElementById('wh-admin-notice');
+        if (notice) notice.classList.toggle('hidden', owner);
+      }
+
+      function renderHeader() {
+        document.getElementById('header-club-name').textContent = state.settings.clubName || 'CyberBar';
+        renderCloudBadge();
+
+
+        document.getElementById('user-role-label').textContent = ui.currentUser.name;
+        document.getElementById('user-role-dot').className = 'w-2 h-2 rounded-full ' + (
+          isOwner() ? 'bg-emerald-400' : 'bg-cyan-400'
+        );
+
+        const shiftDot = document.getElementById('nav-shift-dot');
+        shiftDot.className = 'w-2 h-2 rounded-full ' + (state.activeShift ? 'bg-emerald-400' : 'bg-amber-400');
+
+        const banner = document.getElementById('shift-banner');
+        banner.classList.toggle('hidden', !!state.activeShift);
+
+        const cartCount = Object.values(ui.cart).reduce((a, b) => a + b, 0);
+        const cartBadge = document.getElementById('nav-cart-badge');
+        if (cartCount > 0) {
+          cartBadge.textContent = String(cartCount);
+          cartBadge.classList.remove('hidden');
+        } else {
+          cartBadge.classList.add('hidden');
+        }
+
+        const lowCount = getLowStockCount();
+        const lowBadge = document.getElementById('nav-low-badge');
+        if (lowCount > 0) {
+          lowBadge.textContent = String(lowCount);
+          lowBadge.classList.remove('hidden');
+        } else {
+          lowBadge.classList.add('hidden');
+        }
+      }
+
+      function renderTabs() {
+        document.querySelectorAll('.nav-tab').forEach(btn => {
+          const isActive = btn.dataset.tab === ui.activeTab;
+          btn.classList.toggle('tab-btn-active', isActive);
+          btn.classList.toggle('text-slate-300', !isActive);
+        });
+        document.querySelectorAll('.view-section').forEach(sec => {
+          const show = sec.id === 'view-' + ui.activeTab;
+          sec.classList.toggle('hidden', !show);
+          if (show && sec.id !== 'view-shop') {
+            sec.classList.add('flex');
+          }
+        });
+      }
+
+      // ---------- SHOP ----------
+      function renderShopCategories() {
+        const container = document.getElementById('shop-categories');
+        const allCats = ['all', ...CATEGORIES];
+        container.innerHTML = allCats.map(cat => {
+          const active = ui.shopCategory === cat;
+          const label = cat === 'all' ? 'Все товары' : cat;
+          return `<button data-cat="${escapeHtml(cat)}" class="shop-cat-btn px-3 py-1.5 rounded-lg text-xs font-semibold border transition ${
+            active
+              ? 'bg-cyan-500/20 border-cyan-400/60 text-cyan-300'
+              : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200 hover:border-slate-700'
+          }">${escapeHtml(label)}</button>`;
+        }).join('');
+
+        const dot = document.getElementById('instock-dot');
+        const btn = document.getElementById('shop-only-instock');
+        dot.className = 'w-2 h-2 rounded-full ' + (ui.shopInStockOnly ? 'bg-emerald-400' : 'bg-slate-600');
+        btn.classList.toggle('border-emerald-500/50', ui.shopInStockOnly);
+        btn.classList.toggle('text-emerald-300', ui.shopInStockOnly);
+      }
+
+      function renderShopGrid() {
+        const grid = document.getElementById('shop-grid');
+        const q = ui.shopSearch.trim().toLowerCase();
+        const items = state.products.filter(p => {
+          if (ui.shopCategory !== 'all' && p.category !== ui.shopCategory) return false;
+          if (ui.shopInStockOnly && p.shopQty <= 0) return false;
+          if (q && !p.name.toLowerCase().includes(q) && !p.category.toLowerCase().includes(q)) return false;
+          return true;
+        });
+
+        if (items.length === 0) {
+          grid.innerHTML = `
+            <div class="col-span-full bg-slate-900/60 border border-slate-800 rounded-2xl p-10 text-center">
+              <div class="text-3xl mb-2">🔍</div>
+              <div class="text-sm font-semibold text-slate-300">Товары не найдены</div>
+              <div class="text-xs text-slate-500 mt-1">Измените фильтр или проверьте остатки в разделе «Склад»</div>
+            </div>`;
+          return;
+        }
+
+        grid.innerHTML = items.map(p => {
+          const inCart = ui.cart[p.id] || 0;
+          const remainingShop = p.shopQty - inCart;
+          const outOfShop = p.shopQty <= 0;
+          const lowShop = p.shopQty > 0 && p.shopQty <= p.minShop;
+
+          return `
+            <div class="relative bg-slate-900/90 border ${inCart > 0 ? 'border-cyan-500/70 shadow-lg shadow-cyan-500/10' : 'border-slate-800'} rounded-2xl p-3.5 flex flex-col justify-between gap-2.5 card-hover">
+              ${inCart > 0 ? `<span class="absolute -top-2 -right-2 min-w-[24px] h-6 px-1.5 rounded-full bg-cyan-400 text-slate-950 font-extrabold text-xs flex items-center justify-center shadow">${inCart}</span>` : ''}
+              <div class="flex items-start justify-between gap-2">
+                <span class="text-2xl leading-none select-none">${escapeHtml(p.emoji || '📦')}</span>
+                <span class="text-[10px] px-2 py-0.5 rounded-full font-semibold ${
+                  outOfShop ? 'bg-rose-500/15 text-rose-400 border border-rose-500/30'
+                  : lowShop ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30'
+                  : 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+                }">Витрина: ${p.shopQty}</span>
+              </div>
+
+              <div>
+                <div class="text-xs sm:text-sm font-bold text-white leading-snug line-clamp-2">${escapeHtml(p.name)}</div>
+                <div class="text-[11px] text-slate-500 mt-0.5">Склад: ${p.warehouseQty} шт</div>
+              </div>
+
+              <div class="pt-1 flex items-center justify-between gap-2 border-t border-slate-800/80">
+                <span class="text-sm sm:text-base font-extrabold text-cyan-300">${fmtMoney(p.sellPrice)}</span>
+                ${outOfShop
+                  ? (p.warehouseQty > 0 && canTransfer()
+                      ? `<button data-quick-restock="${p.id}" class="px-2.5 py-1.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 text-[11px] font-bold transition">Со склада</button>`
+                      : `<span class="text-[11px] text-rose-400 font-semibold">Нет</span>`)
+                  : `<button data-add-cart="${p.id}" ${remainingShop <= 0 ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-cyan-500 hover:text-slate-950 disabled:opacity-40 text-white text-xs font-bold transition">+ В чек</button>`
+                }
+              </div>
+            </div>`;
+        }).join('');
+      }
+
+      function renderCart() {
+        const container = document.getElementById('cart-items');
+        const entries = Object.entries(ui.cart).filter(([, qty]) => qty > 0);
+
+        document.getElementById('pos-station').value = ui.station;
+        const stLbl = document.getElementById('pos-station-label');
+        if (stLbl) stLbl.textContent = ui.station;
+
+        document.querySelectorAll('.pay-btn').forEach(btn => {
+          const active = btn.dataset.pay === ui.paymentMethod;
+          btn.className = 'pay-btn px-2 py-2 rounded-xl border text-xs font-semibold flex flex-col items-center gap-1 transition ' + (
+            active
+              ? 'bg-cyan-500/15 border-cyan-400 text-cyan-300'
+              : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-slate-200 hover:border-slate-700'
+          );
+        });
+
+        if (entries.length === 0) {
+          container.innerHTML = `
+            <div class="py-8 text-center text-slate-500 text-xs border border-dashed border-slate-800 rounded-xl">
+              Выберите товары слева, чтобы добавить в чек
+            </div>`;
+          document.getElementById('cart-subtotal').textContent = '0 с';
+          document.getElementById('cart-total').textContent = '0 с';
+          const chkBtn = document.getElementById('btn-checkout');
+          chkBtn.disabled = true;
+          chkBtn.querySelector('span').textContent = state.activeShift ? 'Пробить чек' : 'Сначала откройте смену';
+          return;
+        }
+
+        let subtotal = 0;
+        container.innerHTML = entries.map(([id, qty]) => {
+          const p = getProduct(id);
+          if (!p) return '';
+          const lineSum = p.sellPrice * qty;
+          subtotal += lineSum;
+          return `
+            <div class="flex items-center justify-between gap-2 bg-slate-950/90 border border-slate-800 rounded-xl px-3 py-2">
+              <div class="min-w-0 flex-1">
+                <div class="text-xs font-semibold text-white truncate">${escapeHtml(p.emoji)} ${escapeHtml(p.name)}</div>
+                <div class="text-[11px] text-slate-400">${fmtMoney(p.sellPrice)} × ${qty} = <span class="text-slate-200 font-semibold">${fmtMoney(lineSum)}</span></div>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button data-cart-dec="${p.id}" class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-bold text-sm flex items-center justify-center">−</button>
+                <span class="w-6 text-center text-xs font-bold text-white">${qty}</span>
+                <button data-cart-inc="${p.id}" ${qty >= p.shopQty ? 'disabled' : ''} class="w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-30 text-white font-bold text-sm flex items-center justify-center">+</button>
+              </div>
+            </div>`;
+        }).join('');
+
+        const total = subtotal;
+        document.getElementById('cart-subtotal').textContent = fmtMoney(subtotal);
+        document.getElementById('cart-total').textContent = fmtMoney(total);
+        const chkBtn = document.getElementById('btn-checkout');
+        chkBtn.disabled = !state.activeShift;
+        chkBtn.querySelector('span').textContent = state.activeShift ? 'Пробить чек' : 'Сначала откройте смену';
+      }
+
+      // ---------- WAREHOUSE ----------
+      function renderWarehouseKPIs() {
+        let whQty = 0, whCost = 0, shopQty = 0, shopRetail = 0, shopCost = 0;
+        state.products.forEach(p => {
+          whQty += p.warehouseQty;
+          whCost += p.warehouseQty * p.buyPrice;
+          shopQty += p.shopQty;
+          shopRetail += p.shopQty * p.sellPrice;
+          shopCost += p.shopQty * p.buyPrice;
+        });
+
+        document.getElementById('kpi-wh-qty').textContent = whQty.toLocaleString('ru-RU') + ' шт';
+        document.getElementById('kpi-wh-cost').textContent = isOwner() ? ('Себестоимость: ' + fmtMoney(whCost)) : 'Закрытая зона';
+        document.getElementById('kpi-shop-qty').textContent = shopQty.toLocaleString('ru-RU') + ' шт';
+        document.getElementById('kpi-shop-retail').textContent = 'В рознице: ' + fmtMoney(shopRetail);
+        document.getElementById('kpi-low-count').textContent = getLowStockCount() + ' поз.';
+        document.getElementById('kpi-sku-count').textContent = String(state.products.length);
+        document.getElementById('kpi-total-cost').textContent = isOwner() ? ('Общий капитал: ' + fmtMoney(whCost + shopCost)) : 'Активный каталог';
+      }
+
+      function renderWarehouseFilters() {
+        const sel = document.getElementById('wh-cat-filter');
+        const current = ui.whCategory;
+        sel.innerHTML = `<option value="all">Все категории</option>` +
+          CATEGORIES.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+        sel.value = current;
+
+        const lowBtn = document.getElementById('wh-low-only');
+        lowBtn.classList.toggle('border-amber-400', ui.whLowOnly);
+        lowBtn.classList.toggle('bg-amber-500/15', ui.whLowOnly);
+        lowBtn.classList.toggle('text-amber-300', ui.whLowOnly);
+      }
+
+      function renderWarehouseTable() {
+        const tbody = document.getElementById('wh-table-body');
+        const q = ui.whSearch.trim().toLowerCase();
+        const owner = isOwner();
+        const allowTr = canTransfer();
+        const items = state.products.filter(p => {
+          if (ui.whCategory !== 'all' && p.category !== ui.whCategory) return false;
+          if (ui.whLowOnly && p.shopQty > p.minShop) return false;
+          if (q && !p.name.toLowerCase().includes(q)) return false;
+          return true;
+        });
+
+        if (items.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="6" class="py-10 text-center text-slate-500 text-xs">Нет позиций по выбранному фильтру</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = items.map(p => {
+          const margin = p.sellPrice - p.buyPrice;
+          const marginPct = p.buyPrice > 0 ? Math.round((margin / p.buyPrice) * 100) : 0;
+          const isLow = p.shopQty <= p.minShop;
+          return `
+            <tr class="hover:bg-slate-800/40 transition">
+              <td class="py-3 px-4">
+                <div class="flex items-center gap-2.5">
+                  <span class="text-xl">${escapeHtml(p.emoji || '📦')}</span>
+                  <div>
+                    <div class="font-semibold text-white text-xs sm:text-sm">${escapeHtml(p.name)}</div>
+                    <div class="text-[11px] text-slate-400">${escapeHtml(p.category)} · Мин. витрина: ${p.minShop}</div>
+                  </div>
+                </div>
+              </td>
+              <td class="py-3 px-3 text-right whitespace-nowrap">
+                ${owner ? `<div class="text-xs text-slate-400">${fmtMoney(p.buyPrice)}</div>` : ''}
+                <div class="text-xs sm:text-sm font-bold text-cyan-300">${fmtMoney(p.sellPrice)}</div>
+              </td>
+              <td class="py-3 px-3 text-center whitespace-nowrap">
+                <span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-800 text-xs font-bold ${p.warehouseQty === 0 ? 'text-rose-400' : 'text-slate-200'}">
+                  ${p.warehouseQty} шт
+                </span>
+              </td>
+              <td class="py-3 px-3 text-center whitespace-nowrap">
+                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold border ${
+                  p.shopQty === 0 ? 'bg-rose-500/15 border-rose-500/30 text-rose-400'
+                  : isLow ? 'bg-amber-500/15 border-amber-500/30 text-amber-300'
+                  : 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300'
+                }">
+                  ${p.shopQty} шт
+                </span>
+              </td>
+              ${owner ? `
+              <td class="py-3 px-3 text-right whitespace-nowrap hidden md:table-cell">
+                <div class="text-xs font-semibold text-emerald-400">+${fmtMoney(margin)}</div>
+                <div class="text-[11px] text-slate-500">${marginPct}%</div>
+              </td>` : ''}
+              <td class="py-3 px-4 text-right whitespace-nowrap">
+                <div class="inline-flex items-center gap-1">
+                  ${owner ? `<button data-row-supply="${p.id}" class="px-2 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/30 text-emerald-300 text-xs font-semibold transition" title="Приход на склад">+Склад</button>` : ''}
+                  ${allowTr ? `<button data-row-transfer="${p.id}" class="px-2 py-1.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/30 text-cyan-300 text-xs font-semibold transition" title="Переместить со склада в магазин">→Витрина</button>` : '<span class="text-xs text-slate-500">Только чтение</span>'}
+                  ${owner ? `<button data-row-edit="${p.id}" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition" title="Редактировать"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>` : ''}
+                </div>
+              </td>
+            </tr>`;
+        }).join('');
+      }
+
+      // ---------- SHIFT & REVISION ----------
+      function renderShiftView() {
+        const card = document.getElementById('shift-active-card');
+        const revPanel = document.getElementById('shift-revision-panel');
+
+        if (!state.activeShift) {
+          revPanel.classList.add('hidden');
+          revPanel.classList.remove('flex');
+          card.innerHTML = `
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-semibold mb-2">
+                  Смена закрыта
+                </div>
+                <h2 class="text-lg font-extrabold text-white">Откройте смену перед началом работы</h2>
+                <p class="text-xs text-slate-400 mt-1">Укажите сумму размена в кассе — система привяжет все продажи к текущему сотруднику (${escapeHtml(ui.currentUser.name)}) и сверит кассу при закрытии.</p>
+              </div>
+              <form id="form-open-shift" class="flex items-end gap-2 shrink-0">
+                <div>
+                  <label class="block text-[11px] text-slate-400 mb-1">🪙 Монеты с прошл. смены${isOwner() ? '' : ' 🔒'}</label>
+                  <input id="open-shift-cash" type="number" min="0" value="${Number(state.lastCoins) || 0}" ${isOwner() ? '' : 'readonly disabled'} required class="w-40 px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm font-bold text-white ${isOwner() ? 'focus:outline-none focus:border-emerald-500' : 'opacity-75 cursor-not-allowed'}" />
+                </div>
+                <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition">Открыть смену</button>
+              </form>
+            </div>`;
+          document.getElementById('form-open-shift').addEventListener('submit', e => {
+            e.preventDefault();
+            const startCash = isOwner() ? (parseFloat(document.getElementById('open-shift-cash').value) || 0) : (Number(state.lastCoins) || 0);
+            state.activeShift = {
+              id: 'sh_' + Date.now(),
+              openedAt: new Date().toISOString(),
+              openedBy: ui.currentUser.name,
+              startCash
+            };
+            saveState();
+            renderAll();
+            showToast(`Смена открыта (${ui.currentUser.name}, размен ${fmtMoney(startCash)})`, 'success');
+          });
+        } else {
+          const sh = state.activeShift;
+          const sales = getCurrentShiftSales();
+          const revenue = sales.reduce((s, l) => s + l.total, 0);
+          const cashSales = sales.filter(l => l.paymentMethod === 'cash').reduce((s, l) => s + l.total, 0);
+          const cardSales = sales.filter(l => l.paymentMethod === 'card').reduce((s, l) => s + l.total, 0);
+          const qrSales = sales.filter(l => l.paymentMethod === 'qr').reduce((s, l) => s + l.total, 0);
+          const expectedCash = sh.startCash + cashSales;
+
+          card.innerHTML = `
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-800">
+              <div>
+                <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-semibold mb-1.5">
+                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                  Смена активна
+                </div>
+                <h2 class="text-lg font-extrabold text-white">Сотрудник: ${escapeHtml(sh.openedBy)}</h2>
+                <div class="text-xs text-slate-400 mt-0.5">Открыта: ${fmtTime(sh.openedAt)} · Размен: ${fmtMoney(sh.startCash)}</div>
+              </div>
+              <button id="btn-start-revision" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-bold text-xs sm:text-sm transition inline-flex items-center gap-2 self-start md:self-auto">
+                <i data-lucide="clipboard-check" class="w-4 h-4"></i>
+                <span>Сдать смену и провести ревизию</span>
+              </button>
+            </div>
+            ${isOwner() ? `
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4">
+              <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3">
+                <div class="text-[11px] text-slate-400">Выручка смены</div>
+                <div class="text-lg font-extrabold text-emerald-400 mt-0.5">${fmtMoney(revenue)}</div>
+                <div class="text-[11px] text-slate-500">Чеков: ${sales.length}</div>
+              </div>
+              <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3">
+                <div class="text-[11px] text-slate-400">Наличных в кассе</div>
+                <div class="text-lg font-extrabold text-white mt-0.5">${fmtMoney(expectedCash)}</div>
+                <div class="text-[11px] text-slate-500">Продажи нал: ${fmtMoney(cashSales)}</div>
+              </div>
+              <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3">
+                <div class="text-[11px] text-slate-400">Оплата картой</div>
+                <div class="text-lg font-extrabold text-cyan-300 mt-0.5">${fmtMoney(cardSales)}</div>
+              </div>
+              <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3">
+                <div class="text-[11px] text-slate-400">QR / Перевод</div>
+                <div class="text-lg font-extrabold text-violet-300 mt-0.5">${fmtMoney(qrSales)}</div>
+              </div>
+            </div>` : `
+            <div class="pt-3 text-xs text-slate-400">
+              Пробито чеков в текущей смене: <strong class="text-white">${sales.length}</strong>
+            </div>`}`;
+
+          document.getElementById('btn-start-revision').addEventListener('click', () => {
+            ui.revisionOpen = true;
+            ui.revisionCounts = {};
+            state.products.forEach(p => { ui.revisionCounts[p.id] = p.shopQty; });
+            document.getElementById('rev-actual-cash').value = '';
+            document.getElementById('rev-actual-beznal').value = '';
+            document.getElementById('rev-coins-next').value = (Number(sh.startCash) || 0) > 0 ? String(Number(sh.startCash)) : '';
+            document.getElementById('rev-club-expense').value = '';
+            document.getElementById('rev-gameclass-total').value = '';
+            renderRevisionPanel();
+          });
+
+          if (ui.revisionOpen) {
+            renderRevisionPanel();
+          } else {
+            revPanel.classList.add('hidden');
+            revPanel.classList.remove('flex');
+          }
+        }
+
+        // Shifts History Table
+        document.getElementById('shifts-count-label').textContent = state.shifts.length + ' смен';
+        const tbody = document.getElementById('shifts-table-body');
+        if (state.shifts.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="6" class="py-10 text-center text-slate-500 text-xs">Закрытых смен пока нет</td></tr>`;
+          return;
+        }
+        tbody.innerHTML = state.shifts.map(z => {
+          const cDiff = z.cashDiff || 0;
+          const sDiff = z.stockDiffMoney || 0;
+          return `
+            <tr class="hover:bg-slate-800/30 transition">
+              <td class="py-3 px-4 whitespace-nowrap text-slate-300">${fmtTime(z.closedAt)}</td>
+              <td class="py-3 px-3 font-semibold text-white">${escapeHtml(z.adminName)}</td>
+              <td class="py-3 px-3 text-right whitespace-nowrap">
+                <div class="font-bold text-emerald-400">${fmtMoney((z.clubTotal || 0) + (z.revenue || 0))}</div>
+                <div class="text-[10px] text-slate-400">Клуб: ${fmtMoney(z.clubTotal || 0)} · Бар: ${fmtMoney(z.revenue || 0)}</div>
+              </td>
+              <td class="py-3 px-3 text-right font-semibold whitespace-nowrap ${cDiff < 0 ? 'text-rose-400' : cDiff > 0 ? 'text-cyan-300' : 'text-emerald-400'}">
+                ${cDiff === 0 ? '0 с (OK)' : (cDiff > 0 ? '+' : '') + fmtMoney(cDiff)}
+              </td>
+              <td class="py-3 px-3 text-right font-semibold whitespace-nowrap ${sDiff < 0 ? 'text-rose-400' : sDiff > 0 ? 'text-cyan-300' : 'text-emerald-400'}">
+                ${sDiff === 0 ? '0 с (OK)' : (sDiff > 0 ? '+' : '') + fmtMoney(sDiff)}
+              </td>
+              <td class="py-3 px-4 text-right whitespace-nowrap">
+                <button data-view-z="${z.id}" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-cyan-300 font-semibold">Z-отчет</button>
+              </td>
+            </tr>`;
+        }).join('');
+      }
+
+      function renderRevisionPanel() {
+        const revPanel = document.getElementById('shift-revision-panel');
+        revPanel.classList.remove('hidden');
+        revPanel.classList.add('flex');
+
+        const tbody = document.getElementById('rev-items-body');
+        tbody.innerHTML = state.products.map(p => {
+          const actual = ui.revisionCounts[p.id] !== undefined ? ui.revisionCounts[p.id] : p.shopQty;
+          const diff = actual - p.shopQty;
+          const diffMoney = diff * p.sellPrice;
+          return `
+            <tr>
+              <td class="py-2 px-3 font-medium text-white">${escapeHtml(p.emoji)} ${escapeHtml(p.name)}</td>
+              <td class="py-2 px-3 text-center text-slate-300 font-semibold">${p.shopQty} шт</td>
+              <td class="py-2 px-3 text-center">
+                <input data-rev-id="${p.id}" type="number" min="0" value="${actual}" class="rev-qty-input w-20 px-2 py-1 rounded-lg bg-slate-950 border border-slate-700 text-center font-bold text-white focus:outline-none focus:border-cyan-500" />
+              </td>
+              <td class="py-2 px-3 text-right font-semibold whitespace-nowrap ${diff < 0 ? 'text-rose-400' : diff > 0 ? 'text-cyan-300' : 'text-slate-500'}">
+                ${diff === 0 ? 'Совпадает' : `${diff > 0 ? '+' : ''}${diff} шт (${diffMoney > 0 ? '+' : ''}${fmtMoney(diffMoney)})`}
+              </td>
+            </tr>`;
+        }).join('');
+
+        updateRevisionTotals();
+      }
+
+      function updateRevisionTotals() {
+        if (!state.activeShift) return;
+        const sales = getCurrentShiftSales();
+        const barRevenue = sales.reduce((s, l) => s + l.total, 0);
+        const startCoins = Number(state.activeShift.startCash) || 0;
+        const actualCash = parseFloat(document.getElementById('rev-actual-cash').value) || 0;
+        const actualBeznal = parseFloat(document.getElementById('rev-actual-beznal').value) || 0;
+        const coinsNext = parseFloat(document.getElementById('rev-coins-next').value) || 0;
+        const expense = parseFloat(document.getElementById('rev-club-expense').value) || 0;
+        const gameclassTotal = parseFloat(document.getElementById('rev-gameclass-total').value) || 0;
+
+        const actualBillsAndBeznal = actualCash + actualBeznal;
+        const actualTotal = actualBillsAndBeznal + coinsNext;
+        const expectedTotal = startCoins + gameclassTotal + barRevenue - expense;
+        const cashDiff = actualTotal - expectedTotal;
+
+        document.getElementById('rev-actual-total-label').textContent = fmtMoney(actualBillsAndBeznal);
+        document.getElementById('rev-bar-auto').textContent = fmtMoney(barRevenue);
+        document.getElementById('rev-expected-cash').textContent = fmtMoney(expectedTotal);
+        document.getElementById('rev-cash-formula').textContent = `Монеты ${fmtMoney(startCoins)} + ПК ${fmtMoney(gameclassTotal)} + Бар ${fmtMoney(barRevenue)}${expense > 0 ? ' − Расх ' + fmtMoney(expense) : ''}`;
+
+        const cEl = document.getElementById('rev-cash-diff');
+        cEl.textContent = cashDiff === 0 ? '0 с (Сходится)' : `${cashDiff > 0 ? '+' : ''}${fmtMoney(cashDiff)}`;
+        cEl.className = 'text-lg font-extrabold mt-0.5 ' + (cashDiff < 0 ? 'text-rose-400' : cashDiff > 0 ? 'text-cyan-300' : 'text-emerald-400');
+
+        let diffMoney = 0;
+        let mismatchCount = 0;
+        state.products.forEach(p => {
+          const actual = ui.revisionCounts[p.id] !== undefined ? ui.revisionCounts[p.id] : p.shopQty;
+          const d = actual - p.shopQty;
+          if (d !== 0) {
+            mismatchCount++;
+            diffMoney += d * p.sellPrice;
+          }
+        });
+        const sEl = document.getElementById('rev-stock-summary');
+        if (mismatchCount === 0) {
+          sEl.textContent = 'Расхождений по витрине нет';
+          sEl.className = 'text-xs font-semibold text-emerald-400';
+        } else {
+          sEl.textContent = `Расхождения по ${mismatchCount} поз.: ${diffMoney > 0 ? '+' : ''}${fmtMoney(diffMoney)} в розн. ценах`;
+          sEl.className = 'text-xs font-semibold ' + (diffMoney < 0 ? 'text-rose-400' : 'text-cyan-300');
+        }
+      }
+
+      function closeActiveShift() {
+        const sh = state.activeShift;
+        if (!sh) return;
+        const sales = getCurrentShiftSales();
+        const revenue = sales.reduce((s, l) => s + l.total, 0);
+        const profit = sales.reduce((s, l) => s + (l.profit || 0), 0);
+        const cashSales = sales.filter(l => l.paymentMethod === 'cash').reduce((s, l) => s + l.total, 0);
+        const cardSales = sales.filter(l => l.paymentMethod === 'card').reduce((s, l) => s + l.total, 0);
+        const qrSales = sales.filter(l => l.paymentMethod === 'qr').reduce((s, l) => s + l.total, 0);
+        const actualCash = parseFloat(document.getElementById('rev-actual-cash').value) || 0;
+        const actualBeznal = parseFloat(document.getElementById('rev-actual-beznal').value) || 0;
+        const coinsNext = parseFloat(document.getElementById('rev-coins-next').value) || 0;
+        const clubExpense = parseFloat(document.getElementById('rev-club-expense').value) || 0;
+        const clubTotal = parseFloat(document.getElementById('rev-gameclass-total').value) || 0;
+        const applyCounts = document.getElementById('rev-apply-counts').checked;
+        const note = document.getElementById('rev-note').value.trim();
+
+        const startCoins = Number(sh.startCash) || 0;
+        const actualBillsAndBeznal = actualCash + actualBeznal;
+        const actualTotal = actualBillsAndBeznal + coinsNext;
+        const expectedCash = startCoins + clubTotal + revenue - clubExpense;
+        const cashDiff = actualTotal - expectedCash;
+        const cashToHandOver = actualCash;
+        const grandTotal = revenue + clubTotal;
+
+        const discrepancies = [];
+        let stockDiffMoney = 0;
+        state.products.forEach(p => {
+          const actual = ui.revisionCounts[p.id] !== undefined ? ui.revisionCounts[p.id] : p.shopQty;
+          const diff = actual - p.shopQty;
+          if (diff !== 0) {
+            const money = diff * p.sellPrice;
+            stockDiffMoney += money;
+            discrepancies.push({ name: p.name, expected: p.shopQty, actual, diff, money });
+          }
+          if (applyCounts) {
+            p.shopQty = actual;
+          }
+        });
+
+        const zReport = {
+          id: 'z_' + Date.now(),
+          shiftId: sh.id,
+          openedAt: sh.openedAt,
+          closedAt: new Date().toISOString(),
+          adminName: sh.openedBy,
+          closedBy: ui.currentUser.name,
+          checksCount: sales.length,
+          revenue, profit, cashSales, cardSales, qrSales,
+          clubExpense, clubTotal,
+          actualCash, actualBeznal, actualTotal, cashToHandOver,
+          grandTotal, coinsNext,
+          startCash: startCoins, expectedCash, cashDiff,
+          stockDiffMoney, discrepancies, note
+        };
+
+        state.lastCoins = coinsNext;
+        state.shifts.unshift(zReport);
+        state.activeShift = null;
+        ui.revisionOpen = false;
+        saveState();
+        renderAll();
+        showToast(`Смена закрыта. Монеты (${fmtMoney(coinsNext)}) перенесены на след. смену`, 'success');
+
+        if (state.settings.tgNotifyShift && state.settings.tgToken && state.settings.tgChatId) {
+          const discText = discrepancies.length === 0
+            ? 'Нет расхождений'
+            : discrepancies.map(d => `• ${d.name}: ${d.diff > 0 ? '+' : ''}${d.diff} шт (${fmtMoney(d.money)})`).join('\n');
+          const msg = `<b>📊 Z-ОТЧЕТ СМЕНЫ — ${escapeHtml(state.settings.clubName)}</b>\n` +
+            `👤 Админ: ${escapeHtml(zReport.adminName)}\n\n` +
+            `<b>🎮 ЗАВЕРШЕНИЕ СМЕНЫ GAMECLASS: ${fmtMoney(clubTotal)}</b>\n` +
+            `<b>🏦 ОБЩАЯ КАССА (ФАКТ, без монет): ${fmtMoney(actualBillsAndBeznal)}</b>\n` +
+            `💵 Купюры к сдаче (без монет): <b>${fmtMoney(actualCash)}</b>\n` +
+            `💳 Карта / QR: ${fmtMoney(actualBeznal)}\n` +
+            `🪙 Монеты (отдельно): начало ${fmtMoney(startCoins)} → на след. смену <b>${fmtMoney(coinsNext)}</b>\n` +
+            (clubExpense > 0 ? `💸 Расходы из кассы: −${fmtMoney(clubExpense)}\n` : '') +
+            `<b>🥤 ВЫРУЧКА БАРА (АВТО): ${fmtMoney(revenue)}</b> (${sales.length} чеков, прибыль: ${fmtMoney(profit)})\n` +
+            `   └ Бар Нал: ${fmtMoney(cashSales)} | Бар Карта/QR: ${fmtMoney(cardSales + qrSales)}\n` +
+            `\n<b>⚖️ СВЕРКА КАССЫ (КЛУБ + БАР):</b>\n` +
+            `• Должно быть: ${fmtMoney(expectedCash)}\n` +
+            `• По факту: ${fmtMoney(actualTotal)}\n` +
+            `• Итог сверки: <b>${cashDiff === 0 ? '0 с (Сходится ✅)' : (cashDiff > 0 ? '+' : '') + fmtMoney(cashDiff)}</b>\n\n` +
+            `📦 Ревизия витрины (${stockDiffMoney > 0 ? '+' : ''}${fmtMoney(stockDiffMoney)}):\n${discText}` +
+            (note ? `\n📝 Комментарий: ${escapeHtml(note)}` : '');
+          sendTelegram(msg, false);
+        }
+      }
+
+      // ---------- REPORTS ----------
+      function renderReports() {
+        const activeSales = state.logs.filter(l => l.type === 'sale' && !l.refunded);
+        const revenue = activeSales.reduce((s, l) => s + l.total, 0);
+        const profit = activeSales.reduce((s, l) => s + (l.profit || 0), 0);
+        const avgCheck = activeSales.length > 0 ? Math.round(revenue / activeSales.length) : 0;
+
+        const byPay = { cash: 0, card: 0, qr: 0 };
+        activeSales.forEach(l => {
+          if (byPay[l.paymentMethod] !== undefined) byPay[l.paymentMethod] += l.total;
+        });
+
+        const supplySum = state.logs.filter(l => l.type === 'supply').reduce((s, l) => s + l.total, 0);
+        const writeoffSum = state.logs.filter(l => l.type === 'writeoff').reduce((s, l) => s + l.total, 0);
+
+        document.getElementById('rep-revenue').textContent = fmtMoney(revenue);
+        document.getElementById('rep-sales-count').textContent = 'Чеков: ' + activeSales.length;
+        document.getElementById('rep-profit').textContent = fmtMoney(profit);
+        document.getElementById('rep-avg-check').textContent = 'Средний чек: ' + fmtMoney(avgCheck);
+        document.getElementById('rep-cash').textContent = fmtMoney(byPay.cash);
+        document.getElementById('rep-card').textContent = fmtMoney(byPay.card);
+        document.getElementById('rep-qr').textContent = fmtMoney(byPay.qr);
+        document.getElementById('rep-supply-sum').textContent = fmtMoney(supplySum);
+        document.getElementById('rep-writeoff-sum').textContent = fmtMoney(writeoffSum);
+
+        document.querySelectorAll('.log-filter-btn').forEach(btn => {
+          const active = btn.dataset.logfilter === ui.logFilter;
+          btn.className = 'log-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold border transition ' + (
+            active
+              ? 'bg-cyan-500/20 border-cyan-400/60 text-cyan-300'
+              : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
+          );
+        });
+
+        const filtered = state.logs.filter(l => ui.logFilter === 'all' || l.type === ui.logFilter);
+        const tbody = document.getElementById('log-table-body');
+
+        if (filtered.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="5" class="py-12 text-center text-slate-500 text-xs">Операций пока нет. Пробейте продажу в «Магазине» или оформите приход на «Склад».</td></tr>`;
+          return;
+        }
+
+        const typeBadges = {
+          sale: '<span class="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-[11px] font-semibold">Продажа</span>',
+          supply: '<span class="px-2 py-0.5 rounded-md bg-violet-500/15 text-violet-300 border border-violet-500/30 text-[11px] font-semibold">Приход</span>',
+          transfer: '<span class="px-2 py-0.5 rounded-md bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 text-[11px] font-semibold">Перемещение</span>',
+          writeoff: '<span class="px-2 py-0.5 rounded-md bg-rose-500/15 text-rose-300 border border-rose-500/30 text-[11px] font-semibold">Списание</span>'
+        };
+        const payLabels = { cash: 'Наличные', card: 'Карта', qr: 'QR / Перевод' };
+
+        tbody.innerHTML = filtered.map(l => {
+          const isRefunded = !!l.refunded;
+          let sumHtml = '—';
+          if (l.type === 'sale') sumHtml = `<span class="${isRefunded ? 'line-through text-slate-500' : 'text-emerald-400 font-bold'}">+${fmtMoney(l.total)}</span>`;
+          else if (l.type === 'supply') sumHtml = `<span class="text-slate-200 font-semibold">${fmtMoney(l.total)}</span>`;
+          else if (l.type === 'writeoff') sumHtml = `<span class="text-rose-400 font-semibold">−${fmtMoney(l.total)}</span>`;
+
+          const actorTag = l.actor ? ` <span class="text-slate-500">[${escapeHtml(l.actor)}]</span>` : '';
+          const extraMeta = l.type === 'sale'
+            ? `<span class="text-slate-400"> · ${escapeHtml(l.station || 'Бар')} · ${payLabels[l.paymentMethod] || ''}</span>${isRefunded ? ' <span class="text-rose-400 font-semibold">(Возврат)</span>' : ''}`
+            : '';
+
+          return `
+            <tr class="hover:bg-slate-800/30 transition">
+              <td class="py-3 px-4 text-xs text-slate-400 whitespace-nowrap">${fmtTime(l.timestamp)}</td>
+              <td class="py-3 px-3 whitespace-nowrap">${typeBadges[l.type] || l.type}</td>
+              <td class="py-3 px-3 text-xs text-slate-200">${escapeHtml(l.summary)}${extraMeta}${actorTag}</td>
+              <td class="py-3 px-3 text-right text-xs whitespace-nowrap">${sumHtml}</td>
+              <td class="py-3 px-4 text-right whitespace-nowrap">
+                ${l.type === 'sale' && !isRefunded
+                  ? `<button data-refund-id="${l.id}" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-rose-500/20 hover:text-rose-300 text-slate-400 text-[11px] font-semibold transition">Вернуть</button>`
+                  : '<span class="text-slate-600 text-xs">—</span>'}
+              </td>
+            </tr>`;
+        }).join('');
+      }
+
+      // ---------- SETTINGS ----------
+      function renderSettings() {
+        const s = state.settings;
+        document.getElementById('set-club-name').value = s.clubName || '';
+        document.getElementById('set-owner-pin').value = s.ownerPin || '0000';
+        document.getElementById('set-admin-transfer').checked = !!s.allowAdminTransfer;
+        document.getElementById('set-sb-url').value = s.supabaseUrl || '';
+        document.getElementById('set-sb-key').value = s.supabaseKey || '';
+        document.getElementById('set-tg-token').value = s.tgToken || '';
+        document.getElementById('set-tg-chat').value = s.tgChatId || '';
+        document.getElementById('set-tg-shift').checked = !!s.tgNotifyShift;
+        document.getElementById('set-tg-refund').checked = !!s.tgNotifyRefund;
+        document.getElementById('set-tg-writeoff').checked = !!s.tgNotifyWriteoff;
+
+        const list = document.getElementById('admins-list');
+        if (s.admins.length === 0) {
+          list.innerHTML = `<div class="text-xs text-slate-500">Админов пока нет — добавьте ниже.</div>`;
+        } else {
+          list.innerHTML = s.admins.map(a => `
+            <div class="flex items-center justify-between bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs">
+              <div>
+                <span class="font-semibold text-white">${escapeHtml(a.name)}</span>
+                <span class="ml-2 px-2 py-0.5 rounded bg-slate-800 text-cyan-300 font-mono">ПИН: ${escapeHtml(a.pin)}</span>
+              </div>
+              <button data-del-admin="${a.id}" class="text-rose-400 hover:text-rose-300 font-semibold">Удалить</button>
+            </div>`).join('');
+        }
+      }
+
+      // ==================== ACTIONS ====================
+      function addToCart(productId) {
+        if (!state.activeShift) {
+          showToast('Сначала откройте смену во вкладке «Смена»', 'error');
+          return;
+        }
+        const p = getProduct(productId);
+        if (!p) return;
+        const current = ui.cart[productId] || 0;
+        if (current >= p.shopQty) {
+          showToast(`На витрине осталось только ${p.shopQty} шт.`, 'error');
+          return;
+        }
+        ui.cart[productId] = current + 1;
+        renderAll();
+      }
+
+      function updateCartQty(productId, delta) {
+        const p = getProduct(productId);
+        if (!p) return;
+        const next = (ui.cart[productId] || 0) + delta;
+        if (next <= 0) delete ui.cart[productId];
+        else if (next <= p.shopQty) ui.cart[productId] = next;
+        renderAll();
+      }
+
+      function checkoutSale() {
+        if (!state.activeShift) {
+          showToast('Нельзя пробить чек — сначала откройте смену!', 'error');
+          return;
+        }
+        const entries = Object.entries(ui.cart).filter(([, qty]) => qty > 0);
+        if (entries.length === 0) return;
+
+        let subtotal = 0, costTotal = 0;
+        const soldItems = [];
+        for (const [id, qty] of entries) {
+          const p = getProduct(id);
+          if (!p || p.shopQty < qty) {
+            showToast(`Недостаточно товара «${p ? p.name : id}» на витрине`, 'error');
+            return;
+          }
+          subtotal += p.sellPrice * qty;
+          costTotal += p.buyPrice * qty;
+          soldItems.push({ id: p.id, name: p.name, qty, sellPrice: p.sellPrice, buyPrice: p.buyPrice });
+        }
+
+        const discountVal = Math.round(subtotal * (ui.discountPct / 100));
+        const total = Math.max(0, subtotal - discountVal);
+        const profit = total - costTotal;
+
+        soldItems.forEach(item => {
+          const p = getProduct(item.id);
+          if (p) p.shopQty -= item.qty;
+        });
+
+        const summary = soldItems.map(i => `${i.name} ×${i.qty}`).join(', ');
+        state.logs.unshift({
+          id: 'log_' + Date.now(),
+          type: 'sale',
+          timestamp: new Date().toISOString(),
+          shiftId: state.activeShift ? state.activeShift.id : null,
+          actor: ui.currentUser.name,
+          summary,
+          items: soldItems,
+          station: ui.station,
+          paymentMethod: ui.paymentMethod,
+          discountPct: ui.discountPct,
+          total,
+          profit,
+          refunded: false
+        });
+
+        ui.cart = {};
+        ui.discountPct = 0;
+        saveState();
+        renderAll();
+        showToast(`Чек пробит на ${fmtMoney(total)} (${ui.station})`, 'success');
+      }
+
+      function refundSale(logId) {
+        if (!isOwner()) return;
+        const log = state.logs.find(l => l.id === logId);
+        if (!log || log.type !== 'sale' || log.refunded) return;
+        openConfirmModal(
+          'Оформить возврат чека?',
+          `Сумма ${fmtMoney(log.total)} будет вычтена из выручки, а товары (${log.summary}) вернутся на витрину.`,
+          'Подтвердить возврат',
+          () => {
+            log.refunded = true;
+            (log.items || []).forEach(item => {
+              const p = getProduct(item.id);
+              if (p) p.shopQty += item.qty;
+            });
+            saveState();
+            renderAll();
+            showToast('Возврат оформлен, товары возвращены в магазин', 'info');
+            if (state.settings.tgNotifyRefund && state.settings.tgToken && state.settings.tgChatId) {
+              sendTelegram(`<b>↩️ ВОЗВРАТ ЧЕКА — ${escapeHtml(state.settings.clubName)}</b>\nСумма: ${fmtMoney(log.total)}\nТовары: ${escapeHtml(log.summary)}\nВыполнил: ${escapeHtml(ui.currentUser.name)}`);
+            }
+          }
+        );
+      }
+
+      // ==================== MODALS ====================
+      function openModal(title, htmlContent) {
+        document.getElementById('modal-title').textContent = title;
+        document.getElementById('modal-body').innerHTML = htmlContent;
+        const bd = document.getElementById('modal-backdrop');
+        bd.classList.remove('hidden');
+        bd.classList.add('flex');
+        if (window.lucide) lucide.createIcons();
+      }
+
+      function closeModal() {
+        const bd = document.getElementById('modal-backdrop');
+        bd.classList.add('hidden');
+        bd.classList.remove('flex');
+      }
+
+      function openConfirmModal(title, text, confirmLabel, onConfirm) {
+        openModal(title, `
+          <p class="text-sm text-slate-300 leading-relaxed mb-5">${escapeHtml(text)}</p>
+          <div class="flex justify-end gap-2">
+            <button id="m-cancel" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold">Отмена</button>
+            <button id="m-confirm" class="px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-slate-950 text-xs font-bold">${escapeHtml(confirmLabel)}</button>
+          </div>
+        `);
+        document.getElementById('m-cancel').addEventListener('click', closeModal);
+        document.getElementById('m-confirm').addEventListener('click', () => { closeModal(); onConfirm(); });
+      }
+
+      function openZReportModal(zId) {
+        const z = state.shifts.find(x => x.id === zId);
+        if (!z) return;
+        const discHtml = (!z.discrepancies || z.discrepancies.length === 0)
+          ? '<div class="text-xs text-emerald-400">Расхождений по витрине нет</div>'
+          : z.discrepancies.map(d => `
+              <div class="flex justify-between text-xs py-1 border-b border-slate-800/70">
+                <span class="text-slate-200">${escapeHtml(d.name)}</span>
+                <span class="${d.diff < 0 ? 'text-rose-400' : 'text-cyan-300'} font-semibold">${d.expected} → ${d.actual} (${d.diff > 0 ? '+' : ''}${d.diff} шт / ${fmtMoney(d.money)})</span>
+              </div>`).join('');
+
+        openModal(`Z-отчет смены (${z.adminName})`, `
+          <div class="flex flex-col gap-3 text-xs">
+            <div class="grid grid-cols-2 gap-2 bg-slate-950 p-3 rounded-xl border border-slate-800">
+              <div><span class="text-slate-400">Открыта:</span><div class="text-white font-semibold">${fmtTime(z.openedAt)}</div></div>
+              <div><span class="text-slate-400">Закрыта:</span><div class="text-white font-semibold">${fmtTime(z.closedAt)}</div></div>
+              <div><span class="text-slate-400">Клуб (ПК):</span><div class="text-cyan-300 font-bold text-sm">${fmtMoney(z.clubTotal || 0)}</div></div>
+              <div><span class="text-slate-400">Бар (${z.checksCount} чек.):</span><div class="text-emerald-400 font-bold text-sm">${fmtMoney(z.revenue)}</div></div>
+              <div><span class="text-slate-400">Итого (Клуб + Бар):</span><div class="text-emerald-400 font-extrabold text-sm">${fmtMoney((z.clubTotal || 0) + (z.revenue || 0))}</div></div>
+              <div><span class="text-slate-400">Прибыль бара:</span><div class="text-cyan-300 font-bold text-sm">${fmtMoney(z.profit)}</div></div>
+            </div>
+            <div class="bg-slate-950 p-3 rounded-xl border border-slate-800 flex flex-col gap-1">
+              <div class="font-bold text-slate-300">Общая касса (факт):</div>
+              <div class="flex justify-between"><span class="text-slate-400">Нал / Карта-QR / Всего:</span><span class="text-white font-semibold">${fmtMoney(z.actualCash || 0)} / ${fmtMoney(z.actualBeznal || 0)} / ${fmtMoney(z.actualTotal || z.actualCash || 0)}</span></div>
+              <div class="flex justify-between"><span class="text-slate-400">Монеты (начало → конец):</span><span class="text-amber-400 font-semibold">${fmtMoney(z.startCash || 0)} → ${fmtMoney(z.coinsNext || 0)}</span></div>
+              <div class="flex justify-between"><span class="text-slate-400">Наличных к сдаче:</span><span class="text-emerald-400 font-bold">${fmtMoney(z.cashToHandOver !== undefined ? z.cashToHandOver : Math.max(0, (z.actualCash || 0) - (z.coinsNext || 0)))}</span></div>
+              ${(z.clubExpense || 0) > 0 ? `<div class="flex justify-between"><span class="text-slate-400">Расходы из кассы:</span><span class="text-rose-400 font-semibold">−${fmtMoney(z.clubExpense)}</span></div>` : ''}
+            </div>
+            <div class="bg-slate-950 p-3 rounded-xl border border-slate-800 flex flex-col gap-1">
+              <div class="flex justify-between"><span class="text-slate-400">Ожидалось / Факт (общая):</span><span class="text-white font-semibold">${fmtMoney(z.expectedCash)} / ${fmtMoney(z.actualTotal !== undefined ? z.actualTotal : z.actualCash)}</span></div>
+              <div class="flex justify-between"><span class="text-slate-400">Сверка кассы:</span><span class="font-bold ${z.cashDiff < 0 ? 'text-rose-400' : 'text-emerald-400'}">${z.cashDiff === 0 ? '0 с (OK)' : (z.cashDiff > 0 ? '+' : '') + fmtMoney(z.cashDiff)}</span></div>
+            </div>
+            <div>
+              <div class="font-bold text-slate-300 mb-1">Ревизия витрины:</div>
+              ${discHtml}
+            </div>
+            ${z.note ? `<div class="text-slate-400">Комментарий: <span class="text-slate-200">${escapeHtml(z.note)}</span></div>` : ''}
+          </div>
+        `);
+      }
+
+      function productOptionsHtml(selectedId, showStockType) {
+        return state.products.map(p => {
+          const stockInfo = showStockType === 'warehouse'
+            ? `(Склад: ${p.warehouseQty} шт)`
+            : showStockType === 'both'
+            ? `(Склад: ${p.warehouseQty} / Маг: ${p.shopQty})`
+            : `(Маг: ${p.shopQty} шт)`;
+          return `<option value="${p.id}" ${p.id === selectedId ? 'selected' : ''}>${escapeHtml(p.emoji)} ${escapeHtml(p.name)} ${stockInfo}</option>`;
+        }).join('');
+      }
+
+      function openSupplyModal(preselectedId = '') {
+        if (!isOwner() || state.products.length === 0) return;
+        const first = getProduct(preselectedId) || state.products[0];
+        openModal('Приход товара на склад', `
+          <form id="form-supply" class="flex flex-col gap-3.5">
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Товар</label>
+              <select id="sup-product" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-emerald-500">
+                ${productOptionsHtml(first.id, 'warehouse')}
+              </select>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Количество (шт)</label>
+                <input id="sup-qty" type="number" min="1" value="12" required class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm font-bold text-white focus:outline-none focus:border-emerald-500" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Цена закупа (с/шт)</label>
+                <input id="sup-price" type="number" min="0" value="${first.buyPrice}" required class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm font-bold text-white focus:outline-none focus:border-emerald-500" />
+              </div>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between">
+              <span class="text-xs text-slate-400">Итоговая сумма закупки:</span>
+              <span id="sup-total-sum" class="text-base font-extrabold text-emerald-400">${fmtMoney(12 * first.buyPrice)}</span>
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Поставщик / комментарий</label>
+              <input id="sup-note" type="text" placeholder="Например: Оптовая база, накладная №14" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white placeholder-slate-600 focus:outline-none focus:border-emerald-500" />
+            </div>
+            <button type="submit" class="mt-1 w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition">Оприходовать на склад</button>
+          </form>
+        `);
+
+        const sel = document.getElementById('sup-product');
+        const qtyInp = document.getElementById('sup-qty');
+        const priceInp = document.getElementById('sup-price');
+        const totalEl = document.getElementById('sup-total-sum');
+
+        function updateSupplyTotal() {
+          const q = parseFloat(qtyInp.value) || 0;
+          const pr = parseFloat(priceInp.value) || 0;
+          totalEl.textContent = fmtMoney(q * pr);
+        }
+
+        qtyInp.addEventListener('input', updateSupplyTotal);
+        priceInp.addEventListener('input', updateSupplyTotal);
+        sel.addEventListener('change', () => {
+          const p = getProduct(sel.value);
+          if (p) priceInp.value = p.buyPrice;
+          updateSupplyTotal();
+          qtyInp.focus();
+          qtyInp.select();
+        });
+        setTimeout(() => { qtyInp.focus(); qtyInp.select(); }, 30);
+
+        document.getElementById('form-supply').addEventListener('submit', e => {
+          e.preventDefault();
+          const p = getProduct(sel.value);
+          const qty = parseInt(document.getElementById('sup-qty').value, 10);
+          const buyPrice = parseFloat(priceInp.value);
+          const note = document.getElementById('sup-note').value.trim();
+          if (!p || !qty || qty <= 0 || isNaN(buyPrice) || buyPrice < 0) return;
+
+          p.warehouseQty += qty;
+          p.buyPrice = buyPrice;
+
+          state.logs.unshift({
+            id: 'log_' + Date.now(),
+            type: 'supply',
+            timestamp: new Date().toISOString(),
+            actor: ui.currentUser.name,
+            summary: `${p.name} +${qty} шт на склад` + (note ? ` (${note})` : ''),
+            total: Math.round(qty * buyPrice)
+          });
+          saveState();
+          closeModal();
+          renderAll();
+          showToast(`Приход: ${p.name} (+${qty} шт на склад)`, 'success');
+        });
+      }
+
+      function openTransferModal(preselectedId = '') {
+        if (!canTransfer() || state.products.length === 0) return;
+        const first = getProduct(preselectedId) || state.products[0];
+        const suggested = Math.min(first.warehouseQty, Math.max(1, first.minShop * 2 - first.shopQty));
+        openModal('Перемещение: Склад → Магазин', `
+          <form id="form-transfer" class="flex flex-col gap-3.5">
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Товар</label>
+              <select id="tr-product" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-cyan-500">
+                ${productOptionsHtml(first.id, 'both')}
+              </select>
+            </div>
+            <div id="tr-stock-info" class="p-3 rounded-xl bg-slate-950 border border-slate-800 flex justify-between text-xs">
+              <span>На складе: <strong class="text-white" id="tr-wh-avail">${first.warehouseQty} шт</strong></span>
+              <span>На витрине: <strong class="text-cyan-300" id="tr-sh-avail">${first.shopQty} шт</strong></span>
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Сколько перенести в магазин (шт)</label>
+              <input id="tr-qty" type="number" min="1" max="${Math.max(1, first.warehouseQty)}" value="${suggested > 0 ? suggested : 1}" required class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-cyan-500" />
+            </div>
+            <button type="submit" class="mt-1 w-full py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-sm transition">Перенести на витрину</button>
+          </form>
+        `);
+
+        const sel = document.getElementById('tr-product');
+        const qtyInp = document.getElementById('tr-qty');
+        setTimeout(() => { qtyInp.focus(); qtyInp.select(); }, 30);
+        sel.addEventListener('change', () => {
+          const p = getProduct(sel.value);
+          if (!p) return;
+          document.getElementById('tr-wh-avail').textContent = p.warehouseQty + ' шт';
+          document.getElementById('tr-sh-avail').textContent = p.shopQty + ' шт';
+          qtyInp.max = Math.max(1, p.warehouseQty);
+          const rec = Math.min(p.warehouseQty, Math.max(1, p.minShop * 2 - p.shopQty));
+          qtyInp.value = rec > 0 ? rec : 1;
+        });
+
+        document.getElementById('form-transfer').addEventListener('submit', e => {
+          e.preventDefault();
+          const p = getProduct(sel.value);
+          const qty = parseInt(qtyInp.value, 10);
+          if (!p || !qty || qty <= 0) return;
+          if (qty > p.warehouseQty) {
+            showToast(`На складе только ${p.warehouseQty} шт`, 'error');
+            return;
+          }
+          p.warehouseQty -= qty;
+          p.shopQty += qty;
+
+          state.logs.unshift({
+            id: 'log_' + Date.now(),
+            type: 'transfer',
+            timestamp: new Date().toISOString(),
+            actor: ui.currentUser.name,
+            summary: `${p.name}: ${qty} шт (Склад → Магазин)`,
+            total: 0
+          });
+          saveState();
+          closeModal();
+          renderAll();
+          showToast(`Перенесено в магазин: ${p.name} (${qty} шт)`, 'info');
+        });
+      }
+
+      function openWriteoffModal() {
+        if (!isOwner() || state.products.length === 0) return;
+        const first = state.products[0];
+        openModal('Списание товара', `
+          <form id="form-writeoff" class="flex flex-col gap-3.5">
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Товар</label>
+              <select id="wo-product" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-rose-500">
+                ${productOptionsHtml(first.id, 'both')}
+              </select>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Откуда списать</label>
+                <select id="wo-source" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-rose-500">
+                  <option value="shop">Магазин (витрина)</option>
+                  <option value="warehouse">Склад</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Количество (шт)</label>
+                <input id="wo-qty" type="number" min="1" value="1" required class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-rose-500" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Причина</label>
+              <select id="wo-reason" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-rose-500">
+                <option value="Персоналу / админу">Персоналу / админу</option>
+                <option value="Брак / повреждение">Брак / повреждение</option>
+                <option value="Просрочка">Просрочка</option>
+                <option value="Недостача (инвентаризация)">Недостача (инвентаризация)</option>
+              </select>
+            </div>
+            <button type="submit" class="mt-1 w-full py-2.5 rounded-xl bg-rose-500 hover:bg-rose-400 text-slate-950 font-bold text-sm transition">Списать товар</button>
+          </form>
+        `);
+
+        document.getElementById('form-writeoff').addEventListener('submit', e => {
+          e.preventDefault();
+          const p = getProduct(document.getElementById('wo-product').value);
+          const src = document.getElementById('wo-source').value;
+          const qty = parseInt(document.getElementById('wo-qty').value, 10);
+          const reason = document.getElementById('wo-reason').value;
+          if (!p || !qty || qty <= 0) return;
+
+          const avail = src === 'warehouse' ? p.warehouseQty : p.shopQty;
+          if (qty > avail) {
+            showToast(`Недостаточно остатка (${avail} шт)`, 'error');
+            return;
+          }
+          if (src === 'warehouse') p.warehouseQty -= qty;
+          else p.shopQty -= qty;
+
+          const cost = Math.round(qty * p.buyPrice);
+          const summary = `${p.name} −${qty} шт (${src === 'warehouse' ? 'Склад' : 'Магазин'}, ${reason})`;
+          state.logs.unshift({
+            id: 'log_' + Date.now(),
+            type: 'writeoff',
+            timestamp: new Date().toISOString(),
+            actor: ui.currentUser.name,
+            summary,
+            total: cost
+          });
+          saveState();
+          closeModal();
+          renderAll();
+          showToast(`Списано: ${p.name} (${qty} шт)`, 'info');
+          if (state.settings.tgNotifyWriteoff && state.settings.tgToken && state.settings.tgChatId) {
+            sendTelegram(`<b>⚠️ СПИСАНИЕ — ${escapeHtml(state.settings.clubName)}</b>\n${escapeHtml(summary)}\nСебестоимость: ${fmtMoney(cost)}\nВыполнил: ${escapeHtml(ui.currentUser.name)}`);
+          }
+        });
+      }
+
+      function openProductModal(editId = null) {
+        if (!isOwner()) return;
+        const p = editId ? getProduct(editId) : null;
+        openModal(p ? 'Редактировать товар' : 'Новый товар', `
+          <form id="form-product" class="flex flex-col gap-3">
+            <div class="grid grid-cols-4 gap-2.5">
+              <div class="col-span-1">
+                <label class="block text-xs text-slate-400 mb-1">Иконка</label>
+                <input id="pr-emoji" type="text" maxlength="4" value="${escapeHtml(p ? p.emoji : '🥤')}" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-center text-lg text-white focus:outline-none focus:border-cyan-500" />
+              </div>
+              <div class="col-span-3">
+                <label class="block text-xs text-slate-400 mb-1">Название товара</label>
+                <input id="pr-name" type="text" required value="${escapeHtml(p ? p.name : '')}" placeholder="Например: Monster Energy 0.5л" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-cyan-500" />
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Категория</label>
+                <select id="pr-cat" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-cyan-500">
+                  ${CATEGORIES.map(c => `<option value="${escapeHtml(c)}" ${p && p.category === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Мин. остаток витрины</label>
+                <input id="pr-min" type="number" min="0" value="${p ? p.minShop : 5}" required class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-cyan-500" />
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Цена закупа (с)</label>
+                <input id="pr-buy" type="number" min="0" value="${p ? p.buyPrice : 60}" required class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-cyan-500" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Цена продажи (с)</label>
+                <input id="pr-sell" type="number" min="0" value="${p ? p.sellPrice : 110}" required class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-cyan-500" />
+              </div>
+            </div>
+            ${!p ? `
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Нач. остаток: Склад</label>
+                <input id="pr-wh" type="number" min="0" value="20" required class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-cyan-500" />
+              </div>
+              <div>
+                <label class="block text-xs text-slate-400 mb-1">Нач. остаток: Магазин</label>
+                <input id="pr-sh" type="number" min="0" value="6" required class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-cyan-500" />
+              </div>
+            </div>` : ''}
+            <div class="flex items-center justify-between gap-2 pt-2">
+              ${p ? `<button type="button" id="btn-del-product" class="px-3.5 py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 text-xs font-semibold transition">Удалить</button>` : '<div></div>'}
+              <button type="submit" class="px-5 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-sm transition">${p ? 'Сохранить' : 'Добавить товар'}</button>
+            </div>
+          </form>
+        `);
+
+        if (p) {
+          document.getElementById('btn-del-product').addEventListener('click', () => {
+            state.products = state.products.filter(x => x.id !== p.id);
+            delete ui.cart[p.id];
+            saveState();
+            closeModal();
+            renderAll();
+            showToast(`Товар «${p.name}» удален`, 'info');
+          });
+        }
+
+        document.getElementById('form-product').addEventListener('submit', e => {
+          e.preventDefault();
+          const name = document.getElementById('pr-name').value.trim();
+          const emoji = document.getElementById('pr-emoji').value.trim() || '📦';
+          const category = document.getElementById('pr-cat').value;
+          const minShop = parseInt(document.getElementById('pr-min').value, 10) || 0;
+          const buyPrice = parseFloat(document.getElementById('pr-buy').value) || 0;
+          const sellPrice = parseFloat(document.getElementById('pr-sell').value) || 0;
+          if (!name) return;
+
+          if (p) {
+            p.name = name; p.emoji = emoji; p.category = category;
+            p.minShop = minShop; p.buyPrice = buyPrice; p.sellPrice = sellPrice;
+            showToast(`Товар «${name}» обновлен`, 'success');
+          } else {
+            const warehouseQty = parseInt(document.getElementById('pr-wh').value, 10) || 0;
+            const shopQty = parseInt(document.getElementById('pr-sh').value, 10) || 0;
+            state.products.push({
+              id: 'p_' + Date.now(), name, emoji, category, buyPrice, sellPrice, warehouseQty, shopQty, minShop
+            });
+            showToast(`Товар «${name}» добавлен`, 'success');
+          }
+          saveState();
+          closeModal();
+          renderAll();
+        });
+      }
+
+      // ==================== EXPORT / COPY ====================
+      function copyText(str) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(str).then(
+            () => showToast('SQL-код скопирован в буфер обмена', 'success'),
+            () => fallbackCopy(str)
+          );
+        } else {
+          fallbackCopy(str);
+        }
+      }
+
+      function fallbackCopy(str) {
+        const ta = document.createElement('textarea');
+        ta.value = str;
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); showToast('SQL-код скопирован в буфер обмена', 'success'); }
+        catch (e) { showToast('Не удалось скопировать', 'error'); }
+        ta.remove();
+      }
+
+      function downloadFile(filename, content, mime) {
+        const blob = new Blob([content], { type: mime });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      }
+
+      function exportCSV() {
+        const bom = '\uFEFF';
+        const header = ['Товар', 'Категория', 'Закуп (с)', 'Продажа (с)', 'Склад (шт)', 'Магазин (шт)', 'Себестоимость остатка (с)'].join(';');
+        const rows = state.products.map(p => [
+          `"${p.name.replace(/"/g, '""')}"`,
+          `"${p.category}"`,
+          p.buyPrice, p.sellPrice, p.warehouseQty, p.shopQty,
+          (p.warehouseQty + p.shopQty) * p.buyPrice
+        ].join(';'));
+        downloadFile('cyberbar_stock.csv', bom + [header, ...rows].join('\n'), 'text/csv;charset=utf-8;');
+        showToast('Файл остатков cyberbar_stock.csv скачан', 'success');
+      }
+
+      function exportJSON() {
+        downloadFile('cyberbar_backup.json', JSON.stringify(state, null, 2), 'application/json');
+        showToast('Резервная копия JSON сохранена', 'success');
+      }
+
+      // ==================== EVENT LISTENERS ====================
+      // Auth events
+      document.getElementById('btn-switch-user').addEventListener('click', () => {
+        saveSessionUser(null);
+        openAuthOverlay();
+      });
+      document.addEventListener('keydown', e => {
+        const ov = document.getElementById('auth-overlay');
+        if (!ov || ov.classList.contains('hidden')) return;
+        if (/^[0-9]$/.test(e.key) && ui.pinBuffer.length < 4) {
+          document.getElementById('auth-error').textContent = '';
+          ui.pinBuffer += e.key;
+          renderPinDots();
+          if (ui.pinBuffer.length === 4) setTimeout(() => tryLoginWithPin(ui.pinBuffer), 120);
+        } else if (e.key === 'Backspace') {
+          ui.pinBuffer = ui.pinBuffer.slice(0, -1);
+          renderPinDots();
+        } else if (e.key === 'Escape') {
+          ui.pinBuffer = '';
+          renderPinDots();
+        }
+      });
+      document.getElementById('pin-pad').addEventListener('click', e => {
+        const btn = e.target.closest('[data-pin]');
+        if (!btn) return;
+        const v = btn.dataset.pin;
+        document.getElementById('auth-error').textContent = '';
+        if (v === 'clear') { ui.pinBuffer = ''; renderPinDots(); return; }
+        if (v === 'back') { ui.pinBuffer = ui.pinBuffer.slice(0, -1); renderPinDots(); return; }
+        if (ui.pinBuffer.length < 4) {
+          ui.pinBuffer += v;
+          renderPinDots();
+          if (ui.pinBuffer.length === 4) {
+            setTimeout(() => tryLoginWithPin(ui.pinBuffer), 120);
+          }
+        }
+      });
+
+      // Nav & Header
+      document.querySelectorAll('.nav-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const tab = btn.dataset.tab;
+          if ((tab === 'reports' || tab === 'settings') && !isOwner()) {
+            showToast('Доступно только Владельцу', 'error');
+            return;
+          }
+          ui.activeTab = tab;
+          renderAll();
+        });
+      });
+
+      document.getElementById('btn-banner-open-shift').addEventListener('click', () => {
+        ui.activeTab = 'shift';
+        renderAll();
+      });
+
+      document.getElementById('btn-quick-transfer').addEventListener('click', () => openTransferModal());
+      document.getElementById('modal-close').addEventListener('click', closeModal);
+      document.getElementById('modal-backdrop').addEventListener('click', e => {
+        if (e.target === e.currentTarget) closeModal();
+      });
+
+      // Shop events
+      document.getElementById('shop-search').addEventListener('input', e => { ui.shopSearch = e.target.value; renderShopGrid(); });
+      document.getElementById('shop-only-instock').addEventListener('click', () => { ui.shopInStockOnly = !ui.shopInStockOnly; renderShopCategories(); renderShopGrid(); });
+      document.getElementById('shop-categories').addEventListener('click', e => {
+        const btn = e.target.closest('.shop-cat-btn');
+        if (!btn) return;
+        ui.shopCategory = btn.dataset.cat;
+        renderShopCategories(); renderShopGrid();
+      });
+      document.getElementById('shop-grid').addEventListener('click', e => {
+        const addBtn = e.target.closest('[data-add-cart]');
+        if (addBtn) { addToCart(addBtn.dataset.addCart); return; }
+        const restockBtn = e.target.closest('[data-quick-restock]');
+        if (restockBtn) openTransferModal(restockBtn.dataset.quickRestock);
+      });
+      document.getElementById('cart-items').addEventListener('click', e => {
+        const inc = e.target.closest('[data-cart-inc]');
+        if (inc) { updateCartQty(inc.dataset.cartInc, 1); return; }
+        const dec = e.target.closest('[data-cart-dec]');
+        if (dec) updateCartQty(dec.dataset.cartDec, -1);
+      });
+      document.getElementById('btn-toggle-stations').addEventListener('click', () => {
+        document.getElementById('station-picker-panel').classList.toggle('hidden');
+      });
+      document.getElementById('station-picker-panel').addEventListener('click', e => {
+        const btn = e.target.closest('[data-pick-station]');
+        if (!btn) return;
+        ui.station = btn.dataset.pickStation;
+        document.getElementById('station-picker-panel').classList.add('hidden');
+        renderCart();
+      });
+      document.getElementById('payment-methods').addEventListener('click', e => {
+        const btn = e.target.closest('.pay-btn');
+        if (btn) { ui.paymentMethod = btn.dataset.pay; renderCart(); }
+      });
+      document.getElementById('btn-clear-cart').addEventListener('click', () => { ui.cart = {}; renderAll(); });
+      document.getElementById('btn-checkout').addEventListener('click', checkoutSale);
+
+      // Warehouse events
+      document.getElementById('btn-open-supply').addEventListener('click', () => openSupplyModal());
+      document.getElementById('btn-open-transfer').addEventListener('click', () => openTransferModal());
+      document.getElementById('btn-open-writeoff').addEventListener('click', () => openWriteoffModal());
+      document.getElementById('btn-open-add-product').addEventListener('click', () => openProductModal(null));
+      document.getElementById('wh-search').addEventListener('input', e => { ui.whSearch = e.target.value; renderWarehouseTable(); });
+      document.getElementById('wh-cat-filter').addEventListener('change', e => { ui.whCategory = e.target.value; renderWarehouseTable(); });
+      document.getElementById('wh-low-only').addEventListener('click', () => { ui.whLowOnly = !ui.whLowOnly; renderWarehouseFilters(); renderWarehouseTable(); });
+      document.getElementById('wh-table-body').addEventListener('click', e => {
+        const sup = e.target.closest('[data-row-supply]');
+        if (sup) { openSupplyModal(sup.dataset.rowSupply); return; }
+        const tr = e.target.closest('[data-row-transfer]');
+        if (tr) { openTransferModal(tr.dataset.rowTransfer); return; }
+        const ed = e.target.closest('[data-row-edit]');
+        if (ed) openProductModal(ed.dataset.rowEdit);
+      });
+
+      // Shift & Revision events
+      document.getElementById('btn-cancel-revision').addEventListener('click', () => { ui.revisionOpen = false; renderShiftView(); });
+      document.querySelectorAll('.rev-calc-inp').forEach(inp => {
+        inp.addEventListener('input', updateRevisionTotals);
+      });
+      document.getElementById('rev-items-body').addEventListener('input', e => {
+        const inp = e.target.closest('.rev-qty-input');
+        if (!inp || !state.activeShift) return;
+        ui.revisionCounts[inp.dataset.revId] = Math.max(0, parseInt(inp.value, 10) || 0);
+        const p = getProduct(inp.dataset.revId);
+        if (p) {
+          const diff = ui.revisionCounts[p.id] - p.shopQty;
+          const diffMoney = diff * p.sellPrice;
+          const td = inp.closest('tr').lastElementChild;
+          td.className = 'py-2 px-3 text-right font-semibold whitespace-nowrap ' + (diff < 0 ? 'text-rose-400' : diff > 0 ? 'text-cyan-300' : 'text-slate-500');
+          td.textContent = diff === 0 ? 'Совпадает' : `${diff > 0 ? '+' : ''}${diff} шт (${diffMoney > 0 ? '+' : ''}${fmtMoney(diffMoney)})`;
+        }
+        updateRevisionTotals();
+      });
+      document.getElementById('btn-confirm-close-shift').addEventListener('click', closeActiveShift);
+      document.getElementById('shifts-table-body').addEventListener('click', e => {
+        const btn = e.target.closest('[data-view-z]');
+        if (btn) openZReportModal(btn.dataset.viewZ);
+      });
+
+      // Reports events
+      document.getElementById('log-filters').addEventListener('click', e => {
+        const btn = e.target.closest('.log-filter-btn');
+        if (btn) { ui.logFilter = btn.dataset.logfilter; renderReports(); }
+      });
+      document.getElementById('log-table-body').addEventListener('click', e => {
+        const ref = e.target.closest('[data-refund-id]');
+        if (ref) refundSale(ref.dataset.refundId);
+      });
+      document.getElementById('btn-export-csv').addEventListener('click', exportCSV);
+      document.getElementById('btn-export-json').addEventListener('click', exportJSON);
+      document.getElementById('input-import-json').addEventListener('change', e => {
+        const file = e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = ev => {
+          try {
+            const parsed = JSON.parse(ev.target.result);
+            if (!Array.isArray(parsed.products) || !Array.isArray(parsed.logs)) throw new Error('bad');
+            state = Object.assign(createDefaultState(), parsed);
+            ui.cart = {};
+            saveState();
+            renderAll();
+            showToast('Данные успешно загружены из JSON', 'success');
+          } catch (err) {
+            showToast('Ошибка чтения JSON файла', 'error');
+          }
+          e.target.value = '';
+        };
+        reader.readAsText(file);
+      });
+      document.getElementById('btn-reset-demo').addEventListener('click', () => {
+        openConfirmModal(
+          'Сбросить данные к начальным?',
+          'Все текущие остатки, смены и история операций будут заменены начальным списком товаров.',
+          'Сбросить',
+          () => {
+            const savedSettings = state.settings;
+            state = createDefaultState();
+            state.settings = savedSettings;
+            ui.cart = {};
+            saveState();
+            renderAll();
+            showToast('Демо-данные восстановлены', 'info');
+          }
+        );
+      });
+
+      // Settings events
+      document.getElementById('btn-save-general').addEventListener('click', () => {
+        const clubName = document.getElementById('set-club-name').value.trim() || 'CyberBar';
+        const ownerPin = document.getElementById('set-owner-pin').value.trim();
+        if (!/^\d{4}$/.test(ownerPin)) {
+          showToast('ПИН владельца должен состоять ровно из 4 цифр', 'error');
+          return;
+        }
+        state.settings.clubName = clubName;
+        state.settings.ownerPin = ownerPin;
+        state.settings.allowAdminTransfer = document.getElementById('set-admin-transfer').checked;
+        saveState();
+        renderAll();
+        showToast('Общие настройки сохранены', 'success');
+      });
+
+      document.getElementById('form-add-admin').addEventListener('submit', e => {
+        e.preventDefault();
+        const name = document.getElementById('new-admin-name').value.trim();
+        const pin = document.getElementById('new-admin-pin').value.trim();
+        if (!name || !/^\d{4}$/.test(pin)) {
+          showToast('Укажите имя и 4-значный ПИН-код', 'error');
+          return;
+        }
+        if (pin === state.settings.ownerPin || state.settings.admins.some(a => a.pin === pin)) {
+          showToast('Этот ПИН-код уже занят', 'error');
+          return;
+        }
+        state.settings.admins.push({ id: 'adm_' + Date.now(), name, pin });
+        document.getElementById('new-admin-name').value = '';
+        document.getElementById('new-admin-pin').value = '';
+        saveState();
+        renderSettings();
+        showToast(`Админ «${name}» добавлен`, 'success');
+      });
+
+      document.getElementById('admins-list').addEventListener('click', e => {
+        const btn = e.target.closest('[data-del-admin]');
+        if (!btn) return;
+        state.settings.admins = state.settings.admins.filter(a => a.id !== btn.dataset.delAdmin);
+        saveState();
+        renderSettings();
+        showToast('Сотрудник удален', 'info');
+      });
+
+      document.getElementById('btn-copy-sql').addEventListener('click', () => copyText(SUPABASE_SQL));
+      document.getElementById('btn-save-cloud').addEventListener('click', () => {
+        state.settings.supabaseUrl = document.getElementById('set-sb-url').value.trim();
+        state.settings.supabaseKey = document.getElementById('set-sb-key').value.trim();
+        saveState(false);
+        if (isCloudConfigured()) pushToSupabase(true);
+        else { renderCloudBadge(); showToast('Облачные ключи очищены (локальный режим)', 'info'); }
+      });
+      document.getElementById('btn-pull-cloud').addEventListener('click', () => {
+        const urlVal = document.getElementById('set-sb-url').value.trim();
+        const keyVal = document.getElementById('set-sb-key').value.trim();
+        if (urlVal) state.settings.supabaseUrl = urlVal;
+        if (keyVal) state.settings.supabaseKey = keyVal;
+        if (!isCloudConfigured()) {
+          showToast('Сначала вставьте Supabase Project URL и Anon Key', 'error');
+          return;
+        }
+        saveState(false);
+        pullFromSupabase(true);
+      });
+
+      document.getElementById('btn-save-tg').addEventListener('click', () => {
+        state.settings.tgToken = document.getElementById('set-tg-token').value.trim();
+        state.settings.tgChatId = document.getElementById('set-tg-chat').value.trim();
+        state.settings.tgNotifyShift = document.getElementById('set-tg-shift').checked;
+        state.settings.tgNotifyRefund = document.getElementById('set-tg-refund').checked;
+        state.settings.tgNotifyWriteoff = document.getElementById('set-tg-writeoff').checked;
+        saveState();
+        showToast('Настройки Telegram сохранены', 'success');
+      });
+      document.getElementById('btn-test-tg').addEventListener('click', () => {
+        state.settings.tgToken = document.getElementById('set-tg-token').value.trim();
+        state.settings.tgChatId = document.getElementById('set-tg-chat').value.trim();
+        state.settings.tgNotifyShift = document.getElementById('set-tg-shift').checked;
+        state.settings.tgNotifyRefund = document.getElementById('set-tg-refund').checked;
+        state.settings.tgNotifyWriteoff = document.getElementById('set-tg-writeoff').checked;
+        saveState(true);
+        sendTelegram(`✅ <b>${escapeHtml(state.settings.clubName)} POS</b>: уведомления в Telegram успешно подключены!`, true);
+      });
+
+      // Auto-select number inputs on focus so user can type immediately without deleting
+      document.addEventListener('focusin', e => {
+        if (e.target && e.target.tagName === 'INPUT' && e.target.type === 'number' && !e.target.readOnly && !e.target.disabled) {
+          setTimeout(() => { try { e.target.select(); } catch (err) {} }, 0);
+        }
+      });
+
+      // Init
+      document.getElementById('shop-search').value = '';
+      document.getElementById('wh-search').value = '';
+      renderAll();
+      if (!loadSessionUser() && (isCloudConfigured() || state.settings.ownerPin !== '0000')) {
+        openAuthOverlay();
+      }
+      if (isCloudConfigured()) {
+        pullFromSupabase(false);
+      }
+      setInterval(() => {
+        const modalOpen = !document.getElementById('modal-backdrop').classList.contains('hidden');
+        if (isCloudConfigured() && !ui.revisionOpen && !modalOpen && ui.activeTab !== 'settings' && Object.keys(ui.cart).length === 0) {
+          pullFromSupabase(false);
+        }
+      }, 25000);
+    })();
+  </script>
+</body>
+</html>

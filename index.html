@@ -364,6 +364,11 @@
           <button id="wh-low-only" class="px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs font-medium text-slate-300 hover:border-amber-500/50 transition">
             Мало на витрине
           </button>
+          <button id="wh-show-archived" class="owner-only inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs font-medium text-slate-300 hover:border-violet-500/50 transition">
+            <i data-lucide="archive" class="w-3.5 h-3.5"></i>
+            <span>Архив</span>
+            <span id="wh-archived-count" class="px-1.5 py-0.2 rounded-full bg-slate-800 text-slate-300 text-[10px] font-bold">0</span>
+          </button>
         </div>
       </div>
 
@@ -823,6 +828,7 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
         whSearch: '',
         whCategory: 'all',
         whLowOnly: false,
+        whShowArchived: false,
         logFilter: 'all',
         revisionOpen: false,
         revisionCounts: {},
@@ -883,6 +889,12 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
           ' · ' + d.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit' });
       }
 
+      function fmtDateOnly(iso) {
+        const d = new Date(iso);
+        if (isNaN(d.getTime())) return '—';
+        return d.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric' });
+      }
+
       function escapeHtml(str) {
         return String(str)
           .replace(/&/g, '&amp;')
@@ -913,8 +925,32 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
         return state.products.find(p => p.id === id);
       }
 
+      function getActiveProducts() {
+        return state.products.filter(p => !p.archived);
+      }
+
+      function getArchivedProducts() {
+        return state.products.filter(p => !!p.archived);
+      }
+
+      function setProductArchived(id, archived) {
+        if (!isOwner()) return;
+        const p = getProduct(id);
+        if (!p) return;
+        p.archived = !!archived;
+        if (p.archived) {
+          p.archivedAt = new Date().toISOString();
+          delete ui.cart[p.id];
+        } else {
+          delete p.archivedAt;
+        }
+        saveState();
+        renderAll();
+        showToast(p.archived ? `Товар «${p.name}» перемещен в архив` : `Товар «${p.name}» возвращен из архива`, 'info');
+      }
+
       function getLowStockCount() {
-        return state.products.filter(p => p.shopQty <= p.minShop).length;
+        return getActiveProducts().filter(p => p.shopQty <= p.minShop).length;
       }
 
       function getCurrentShiftSales() {
@@ -1223,7 +1259,7 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
       function renderShopGrid() {
         const grid = document.getElementById('shop-grid');
         const q = ui.shopSearch.trim().toLowerCase();
-        const items = state.products.filter(p => {
+        const items = getActiveProducts().filter(p => {
           if (ui.shopCategory !== 'all' && p.category !== ui.shopCategory) return false;
           if (ui.shopInStockOnly && p.shopQty <= 0) return false;
           if (q && !p.name.toLowerCase().includes(q) && !p.category.toLowerCase().includes(q)) return false;
@@ -1336,8 +1372,10 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
 
       // ---------- WAREHOUSE ----------
       function renderWarehouseKPIs() {
+        const activeProducts = getActiveProducts();
+        const archivedCount = getArchivedProducts().length;
         let whQty = 0, whCost = 0, shopQty = 0, shopRetail = 0, shopCost = 0;
-        state.products.forEach(p => {
+        activeProducts.forEach(p => {
           whQty += p.warehouseQty;
           whCost += p.warehouseQty * p.buyPrice;
           shopQty += p.shopQty;
@@ -1350,8 +1388,10 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
         document.getElementById('kpi-shop-qty').textContent = shopQty.toLocaleString('ru-RU') + ' шт';
         document.getElementById('kpi-shop-retail').textContent = 'В рознице: ' + fmtMoney(shopRetail);
         document.getElementById('kpi-low-count').textContent = getLowStockCount() + ' поз.';
-        document.getElementById('kpi-sku-count').textContent = String(state.products.length);
-        document.getElementById('kpi-total-cost').textContent = isOwner() ? ('Общий капитал: ' + fmtMoney(whCost + shopCost)) : 'Активный каталог';
+        document.getElementById('kpi-sku-count').textContent = String(activeProducts.length);
+        document.getElementById('kpi-total-cost').textContent = isOwner()
+          ? ('Общий капитал: ' + fmtMoney(whCost + shopCost) + (archivedCount > 0 ? ' · Архив: ' + archivedCount : ''))
+          : 'Активный каталог';
       }
 
       function renderWarehouseFilters() {
@@ -1361,10 +1401,21 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
           CATEGORIES.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
         sel.value = current;
 
+        if (!isOwner()) ui.whShowArchived = false;
         const lowBtn = document.getElementById('wh-low-only');
-        lowBtn.classList.toggle('border-amber-400', ui.whLowOnly);
-        lowBtn.classList.toggle('bg-amber-500/15', ui.whLowOnly);
-        lowBtn.classList.toggle('text-amber-300', ui.whLowOnly);
+        lowBtn.classList.toggle('border-amber-400', ui.whLowOnly && !ui.whShowArchived);
+        lowBtn.classList.toggle('bg-amber-500/15', ui.whLowOnly && !ui.whShowArchived);
+        lowBtn.classList.toggle('text-amber-300', ui.whLowOnly && !ui.whShowArchived);
+        lowBtn.classList.toggle('opacity-40', ui.whShowArchived);
+
+        const archBtn = document.getElementById('wh-show-archived');
+        const archCnt = document.getElementById('wh-archived-count');
+        if (archBtn && archCnt) {
+          archCnt.textContent = String(getArchivedProducts().length);
+          archBtn.classList.toggle('border-violet-400', ui.whShowArchived);
+          archBtn.classList.toggle('bg-violet-500/15', ui.whShowArchived);
+          archBtn.classList.toggle('text-violet-300', ui.whShowArchived);
+        }
       }
 
       function renderWarehouseTable() {
@@ -1372,15 +1423,20 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
         const q = ui.whSearch.trim().toLowerCase();
         const owner = isOwner();
         const allowTr = canTransfer();
-        const items = state.products.filter(p => {
+        const showingArchived = owner && ui.whShowArchived;
+        const source = showingArchived ? getArchivedProducts() : getActiveProducts();
+        const items = source.filter(p => {
           if (ui.whCategory !== 'all' && p.category !== ui.whCategory) return false;
-          if (ui.whLowOnly && p.shopQty > p.minShop) return false;
+          if (!showingArchived && ui.whLowOnly && p.shopQty > p.minShop) return false;
           if (q && !p.name.toLowerCase().includes(q)) return false;
           return true;
         });
 
         if (items.length === 0) {
-          tbody.innerHTML = `<tr><td colspan="6" class="py-10 text-center text-slate-500 text-xs">Нет позиций по выбранному фильтру</td></tr>`;
+          const emptyMsg = showingArchived
+            ? 'В архиве пока нет позиций. Скрытые товары не показываются в магазине и ревизии, но сохраняют всю историю продаж.'
+            : 'Нет позиций по выбранному фильтру';
+          tbody.innerHTML = `<tr><td colspan="6" class="py-10 text-center text-slate-500 text-xs">${emptyMsg}</td></tr>`;
           return;
         }
 
@@ -1389,12 +1445,15 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
           const marginPct = p.buyPrice > 0 ? Math.round((margin / p.buyPrice) * 100) : 0;
           const isLow = p.shopQty <= p.minShop;
           return `
-            <tr class="hover:bg-slate-800/40 transition">
+            <tr class="hover:bg-slate-800/40 transition ${showingArchived ? 'opacity-80' : ''}">
               <td class="py-3 px-4">
                 <div class="flex items-center gap-2.5">
                   <span class="text-xl">${escapeHtml(p.emoji || '📦')}</span>
                   <div>
-                    <div class="font-semibold text-white text-xs sm:text-sm">${escapeHtml(p.name)}</div>
+                    <div class="font-semibold text-white text-xs sm:text-sm flex items-center gap-1.5">
+                      <span>${escapeHtml(p.name)}</span>
+                      ${showingArchived ? '<span class="px-1.5 py-0.5 rounded bg-violet-500/15 border border-violet-500/30 text-violet-300 text-[10px] font-bold">Архив</span>' : ''}
+                    </div>
                     <div class="text-[11px] text-slate-400">${escapeHtml(p.category)} · Мин. витрина: ${p.minShop}</div>
                   </div>
                 </div>
@@ -1424,13 +1483,23 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
               </td>` : ''}
               <td class="py-3 px-4 text-right whitespace-nowrap">
                 <div class="inline-flex items-center gap-1">
-                  ${owner ? `<button data-row-supply="${p.id}" class="px-2 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/30 text-emerald-300 text-xs font-semibold transition" title="Приход на склад">+Склад</button>` : ''}
-                  ${allowTr ? `<button data-row-transfer="${p.id}" class="px-2 py-1.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/30 text-cyan-300 text-xs font-semibold transition" title="Переместить со склада в магазин">→Витрина</button>` : '<span class="text-xs text-slate-500">Только чтение</span>'}
-                  ${owner ? `<button data-row-edit="${p.id}" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition" title="Редактировать"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>` : ''}
+                  ${showingArchived ? `
+                    <button data-row-unarchive="${p.id}" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/30 text-emerald-300 text-xs font-semibold transition" title="Вернуть из архива">
+                      <i data-lucide="archive-restore" class="w-3.5 h-3.5"></i>
+                      <span>Вернуть</span>
+                    </button>
+                    <button data-row-edit="${p.id}" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition" title="Редактировать"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
+                  ` : `
+                    ${owner ? `<button data-row-supply="${p.id}" class="px-2 py-1.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/30 text-emerald-300 text-xs font-semibold transition" title="Приход на склад">+Склад</button>` : ''}
+                    ${allowTr ? `<button data-row-transfer="${p.id}" class="px-2 py-1.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/30 text-cyan-300 text-xs font-semibold transition" title="Переместить со склада в магазин">→Витрина</button>` : '<span class="text-xs text-slate-500">Только чтение</span>'}
+                    ${owner ? `<button data-row-edit="${p.id}" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition" title="Редактировать"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>` : ''}
+                    ${owner ? `<button data-row-archive="${p.id}" class="p-1.5 rounded-lg bg-slate-800 hover:bg-amber-500/20 text-slate-400 hover:text-amber-300 transition" title="В архив"><i data-lucide="archive" class="w-3.5 h-3.5"></i></button>` : ''}
+                  `}
                 </div>
               </td>
             </tr>`;
         }).join('');
+        if (window.lucide) lucide.createIcons();
       }
 
       // ---------- SHIFT & REVISION ----------
@@ -1523,7 +1592,7 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
           document.getElementById('btn-start-revision').addEventListener('click', () => {
             ui.revisionOpen = true;
             ui.revisionCounts = {};
-            state.products.forEach(p => { ui.revisionCounts[p.id] = p.shopQty; });
+            getActiveProducts().forEach(p => { ui.revisionCounts[p.id] = p.shopQty; });
             document.getElementById('rev-actual-cash').value = '';
             document.getElementById('rev-actual-beznal').value = '';
             document.getElementById('rev-coins-next').value = (Number(sh.startCash) || 0) > 0 ? String(Number(sh.startCash)) : '';
@@ -1553,7 +1622,10 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
           const sDiff = z.stockDiffMoney || 0;
           return `
             <tr class="hover:bg-slate-800/30 transition">
-              <td class="py-3 px-4 whitespace-nowrap text-slate-300">${fmtTime(z.closedAt)}</td>
+              <td class="py-3 px-4 whitespace-nowrap">
+                <div class="font-semibold text-white">${fmtDateOnly(z.openedAt)}</div>
+                <div class="text-[10px] text-slate-400">${fmtTime(z.openedAt)} → ${fmtTime(z.closedAt)}</div>
+              </td>
               <td class="py-3 px-3 font-semibold text-white">${escapeHtml(z.adminName)}</td>
               <td class="py-3 px-3 text-right whitespace-nowrap">
                 <div class="font-bold text-emerald-400">${fmtMoney((z.clubTotal || 0) + (z.revenue || 0))}</div>
@@ -1578,7 +1650,7 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
         revPanel.classList.add('flex');
 
         const tbody = document.getElementById('rev-items-body');
-        tbody.innerHTML = state.products.map(p => {
+        tbody.innerHTML = getActiveProducts().map(p => {
           const actual = ui.revisionCounts[p.id] !== undefined ? ui.revisionCounts[p.id] : p.shopQty;
           const diff = actual - p.shopQty;
           const diffMoney = diff * p.sellPrice;
@@ -1624,7 +1696,7 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
 
         let diffMoney = 0;
         let mismatchCount = 0;
-        state.products.forEach(p => {
+        getActiveProducts().forEach(p => {
           const actual = ui.revisionCounts[p.id] !== undefined ? ui.revisionCounts[p.id] : p.shopQty;
           const d = actual - p.shopQty;
           if (d !== 0) {
@@ -1669,7 +1741,7 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
 
         const discrepancies = [];
         let stockDiffMoney = 0;
-        state.products.forEach(p => {
+        getActiveProducts().forEach(p => {
           const actual = ui.revisionCounts[p.id] !== undefined ? ui.revisionCounts[p.id] : p.shopQty;
           const diff = actual - p.shopQty;
           if (diff !== 0) {
@@ -1711,6 +1783,8 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
             ? 'Нет расхождений'
             : discrepancies.map(d => `• ${d.name}: ${d.diff > 0 ? '+' : ''}${d.diff} шт (${fmtMoney(d.money)})`).join('\n');
           const msg = `<b>📊 Z-ОТЧЕТ СМЕНЫ — ${escapeHtml(state.settings.clubName)}</b>\n` +
+            `📅 Дата отчета: <b>${fmtDateOnly(zReport.openedAt)}</b>\n` +
+            `🕒 Смена: ${fmtTime(zReport.openedAt)} → ${fmtTime(zReport.closedAt)}\n` +
             `👤 Админ: ${escapeHtml(zReport.adminName)}\n\n` +
             `<b>🎮 ЗАВЕРШЕНИЕ СМЕНЫ GAMECLASS: ${fmtMoney(clubTotal)}</b>\n` +
             `<b>🏦 ОБЩАЯ КАССА (ФАКТ, с монетами): ${fmtMoney(actualTotal)}</b>\n` +
@@ -2029,7 +2103,7 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
         const cashDiff = actualTotal - expectedCash;
 
         const discrepancies = [];
-        state.products.forEach(p => {
+        getActiveProducts().forEach(p => {
           const actual = ui.revisionCounts[p.id] !== undefined ? ui.revisionCounts[p.id] : p.shopQty;
           const diff = actual - p.shopQty;
           if (diff !== 0) {
@@ -2090,7 +2164,7 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
       }
 
       function productOptionsHtml(selectedId, showStockType) {
-        return state.products.map(p => {
+        return getActiveProducts().map(p => {
           const stockInfo = showStockType === 'warehouse'
             ? `(Склад: ${p.warehouseQty} шт)`
             : showStockType === 'both'
@@ -2101,8 +2175,9 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
       }
 
       function openSupplyModal(preselectedId = '') {
-        if (!isOwner() || state.products.length === 0) return;
-        const first = getProduct(preselectedId) || state.products[0];
+        const activeList = getActiveProducts();
+        if (!isOwner() || activeList.length === 0) return;
+        const first = (preselectedId && !getProduct(preselectedId)?.archived ? getProduct(preselectedId) : null) || activeList[0];
         openModal('Приход товара на склад', `
           <form id="form-supply" class="flex flex-col gap-3.5">
             <div>
@@ -2182,8 +2257,9 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
       }
 
       function openTransferModal(preselectedId = '') {
-        if (!canTransfer() || state.products.length === 0) return;
-        const first = getProduct(preselectedId) || state.products[0];
+        const activeList = getActiveProducts();
+        if (!canTransfer() || activeList.length === 0) return;
+        const first = (preselectedId && !getProduct(preselectedId)?.archived ? getProduct(preselectedId) : null) || activeList[0];
         const suggested = Math.min(first.warehouseQty, Math.max(1, first.minShop * 2 - first.shopQty));
         openModal('Перемещение: Склад → Магазин', `
           <form id="form-transfer" class="flex flex-col gap-3.5">
@@ -2246,8 +2322,9 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
       }
 
       function openWriteoffModal() {
-        if (!isOwner() || state.products.length === 0) return;
-        const first = state.products[0];
+        const activeList = getActiveProducts();
+        if (!isOwner() || activeList.length === 0) return;
+        const first = activeList[0];
         openModal('Списание товара', `
           <form id="form-writeoff" class="flex flex-col gap-3.5">
             <div>
@@ -2367,13 +2444,21 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
               </div>
             </div>` : ''}
             <div class="flex items-center justify-between gap-2 pt-2">
-              ${p ? `<button type="button" id="btn-del-product" class="px-3.5 py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 text-xs font-semibold transition">Удалить</button>` : '<div></div>'}
+              ${p ? `
+              <div class="flex items-center gap-1.5">
+                <button type="button" id="btn-archive-product" class="px-3 py-2.5 rounded-xl ${p.archived ? 'bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300' : 'bg-amber-500/15 hover:bg-amber-500/25 text-amber-300'} text-xs font-semibold transition">${p.archived ? 'Из архива' : 'В архив'}</button>
+                <button type="button" id="btn-del-product" class="px-3 py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 text-xs font-semibold transition">Удалить</button>
+              </div>` : '<div></div>'}
               <button type="submit" class="px-5 py-2.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-sm transition">${p ? 'Сохранить' : 'Добавить товар'}</button>
             </div>
           </form>
         `);
 
         if (p) {
+          document.getElementById('btn-archive-product').addEventListener('click', () => {
+            closeModal();
+            setProductArchived(p.id, !p.archived);
+          });
           document.getElementById('btn-del-product').addEventListener('click', () => {
             state.products = state.products.filter(x => x.id !== p.id);
             delete ui.cart[p.id];
@@ -2448,10 +2533,11 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
 
       function exportCSV() {
         const bom = '\uFEFF';
-        const header = ['Товар', 'Категория', 'Закуп (с)', 'Продажа (с)', 'Склад (шт)', 'Магазин (шт)', 'Себестоимость остатка (с)'].join(';');
+        const header = ['Товар', 'Категория', 'Статус', 'Закуп (с)', 'Продажа (с)', 'Склад (шт)', 'Магазин (шт)', 'Себестоимость остатка (с)'].join(';');
         const rows = state.products.map(p => [
           `"${p.name.replace(/"/g, '""')}"`,
           `"${p.category}"`,
+          p.archived ? 'Архив' : 'Активен',
           p.buyPrice, p.sellPrice, p.warehouseQty, p.shopQty,
           (p.warehouseQty + p.shopQty) * p.buyPrice
         ].join(';'));
@@ -2572,11 +2658,16 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
       document.getElementById('wh-search').addEventListener('input', e => { ui.whSearch = e.target.value; renderWarehouseTable(); });
       document.getElementById('wh-cat-filter').addEventListener('change', e => { ui.whCategory = e.target.value; renderWarehouseTable(); });
       document.getElementById('wh-low-only').addEventListener('click', () => { ui.whLowOnly = !ui.whLowOnly; renderWarehouseFilters(); renderWarehouseTable(); });
+      document.getElementById('wh-show-archived').addEventListener('click', () => { ui.whShowArchived = !ui.whShowArchived; renderWarehouseFilters(); renderWarehouseTable(); });
       document.getElementById('wh-table-body').addEventListener('click', e => {
         const sup = e.target.closest('[data-row-supply]');
         if (sup) { openSupplyModal(sup.dataset.rowSupply); return; }
         const tr = e.target.closest('[data-row-transfer]');
         if (tr) { openTransferModal(tr.dataset.rowTransfer); return; }
+        const arch = e.target.closest('[data-row-archive]');
+        if (arch) { setProductArchived(arch.dataset.rowArchive, true); return; }
+        const unarch = e.target.closest('[data-row-unarchive]');
+        if (unarch) { setProductArchived(unarch.dataset.rowUnarchive, false); return; }
         const ed = e.target.closest('[data-row-edit]');
         if (ed) openProductModal(ed.dataset.rowEdit);
       });

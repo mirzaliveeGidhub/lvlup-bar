@@ -131,7 +131,7 @@
         </div>
         <div class="leading-tight">
           <div class="font-extrabold text-sm sm:text-base tracking-tight text-white flex items-center gap-1.5">
-            <span id="header-club-name">CyberBar</span> <span class="text-cyan-400">POS</span>
+            <span id="header-club-name">CyberBar</span> <span class="text-cyan-400">POS</span> <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">v2.7</span>
           </div>
           <div class="flex items-center gap-1.5 text-[11px] text-slate-400">
             <span id="cloud-status-dot" class="w-1.5 h-1.5 rounded-full bg-slate-500"></span>
@@ -350,6 +350,10 @@
           <button id="btn-open-add-product" class="owner-only inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-semibold text-xs sm:text-sm transition">
             <i data-lucide="plus" class="w-4 h-4"></i>
             <span>Новый товар</span>
+          </button>
+          <button id="btn-open-supply-history" class="owner-only inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-violet-300 font-semibold text-xs sm:text-sm transition">
+            <i data-lucide="history" class="w-4 h-4"></i>
+            <span>История приходов</span>
           </button>
         </div>
 
@@ -601,7 +605,7 @@
                 <th class="py-3 px-3 font-semibold">Тип</th>
                 <th class="py-3 px-3 font-semibold">Детали и сотрудник</th>
                 <th class="py-3 px-3 font-semibold text-right">Сумма</th>
-                <th class="py-3 px-4 font-semibold text-right">Возврат</th>
+                <th class="py-3 px-4 font-semibold text-right">Действия</th>
               </tr>
             </thead>
             <tbody id="log-table-body" class="divide-y divide-slate-800/80 text-sm"></tbody>
@@ -1623,7 +1627,10 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
           return `
             <tr class="hover:bg-slate-800/30 transition">
               <td class="py-3 px-4 whitespace-nowrap">
-                <div class="font-semibold text-white">${fmtDateOnly(z.openedAt)}</div>
+                <div class="font-semibold text-white flex items-center gap-1.5">
+                  <span>${fmtDateOnly(z.openedAt)}</span>
+                  ${z.editedAt ? '<span class="px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 text-amber-300 text-[10px] font-bold">испр.</span>' : ''}
+                </div>
                 <div class="text-[10px] text-slate-400">${fmtTime(z.openedAt)} → ${fmtTime(z.closedAt)}</div>
               </td>
               <td class="py-3 px-3 font-semibold text-white">${escapeHtml(z.adminName)}</td>
@@ -1638,7 +1645,10 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
                 ${sDiff === 0 ? '0 с (OK)' : (sDiff > 0 ? '+' : '') + fmtMoney(sDiff)}
               </td>
               <td class="py-3 px-4 text-right whitespace-nowrap">
-                <button data-view-z="${z.id}" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-cyan-300 font-semibold">Z-отчет</button>
+                <div class="inline-flex items-center gap-1">
+                  <button data-view-z="${z.id}" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-cyan-300 font-semibold">Z-отчет</button>
+                  ${isOwner() ? `<button data-edit-z="${z.id}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold transition" title="Корректировать Z-отчет"><i data-lucide="pencil" class="w-3 h-3"></i><span>Изменить</span></button>` : ''}
+                </div>
               </td>
             </tr>`;
         }).join('');
@@ -1779,29 +1789,55 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
         showToast(`Смена закрыта. Монеты (${fmtMoney(coinsNext)}) перенесены на след. смену`, 'success');
 
         if (state.settings.tgNotifyShift && state.settings.tgToken && state.settings.tgChatId) {
-          const discText = discrepancies.length === 0
-            ? 'Нет расхождений'
-            : discrepancies.map(d => `• ${d.name}: ${d.diff > 0 ? '+' : ''}${d.diff} шт (${fmtMoney(d.money)})`).join('\n');
-          const msg = `<b>📊 Z-ОТЧЕТ СМЕНЫ — ${escapeHtml(state.settings.clubName)}</b>\n` +
-            `📅 Дата отчета: <b>${fmtDateOnly(zReport.openedAt)}</b>\n` +
-            `🕒 Смена: ${fmtTime(zReport.openedAt)} → ${fmtTime(zReport.closedAt)}\n` +
-            `👤 Админ: ${escapeHtml(zReport.adminName)}\n\n` +
-            `<b>🎮 ЗАВЕРШЕНИЕ СМЕНЫ GAMECLASS: ${fmtMoney(clubTotal)}</b>\n` +
-            `<b>🏦 ОБЩАЯ КАССА (ФАКТ, с монетами): ${fmtMoney(actualTotal)}</b>\n` +
-            `💵 Купюры к сдаче: <b>${fmtMoney(actualCash)}</b>\n` +
-            `💳 Карта / QR: ${fmtMoney(actualBeznal)}\n` +
-            `🪙 Монеты (включены в факт): <b>${fmtMoney(coinsNext)}</b> (было: ${fmtMoney(startCoins)})\n` +
-            (clubExpense > 0 ? `💸 Расходы из кассы: −${fmtMoney(clubExpense)}${expenseNote ? ' (' + escapeHtml(expenseNote) + ')' : ''}\n` : (expenseNote ? `💸 Комментарий к расходам: ${escapeHtml(expenseNote)}\n` : '')) +
-            `<b>🥤 ВЫРУЧКА БАРА (АВТО): ${fmtMoney(revenue)}</b> (${sales.length} чеков, прибыль: ${fmtMoney(profit)})\n` +
-            `   └ Бар Нал: ${fmtMoney(cashSales)} | Бар Карта/QR: ${fmtMoney(cardSales + qrSales)}\n` +
-            `\n<b>⚖️ СВЕРКА КАССЫ (КЛУБ + БАР):</b>\n` +
-            `• Должно быть: ${fmtMoney(expectedCash)}\n` +
-            `• По факту: ${fmtMoney(actualTotal)}\n` +
-            `• Итог сверки: <b>${cashDiff === 0 ? '0 с (Сходится ✅)' : (cashDiff > 0 ? '+' : '') + fmtMoney(cashDiff)}</b>\n\n` +
-            `📦 Ревизия витрины (${stockDiffMoney > 0 ? '+' : ''}${fmtMoney(stockDiffMoney)}):\n${discText}` +
-            (note ? `\n📝 Комментарий: ${escapeHtml(note)}` : '');
-          sendTelegram(msg, false);
+          sendTelegram(formatZReportTelegram(zReport, false), false);
         }
+      }
+
+      function formatZReportTelegram(z, isEdited = false) {
+        const discrepancies = Array.isArray(z.discrepancies) ? z.discrepancies : [];
+        const discText = discrepancies.length === 0
+          ? 'Нет расхождений'
+          : discrepancies.map(d => `• ${d.name}: ${d.diff > 0 ? '+' : ''}${d.diff} шт (${fmtMoney(d.money)})`).join('\n');
+        const clubTotal = Number(z.clubTotal) || 0;
+        const actualCash = Number(z.actualCash) || 0;
+        const actualBeznal = Number(z.actualBeznal) || 0;
+        const coinsNext = Number(z.coinsNext) || 0;
+        const startCoins = Number(z.startCash) || 0;
+        const actualTotal = z.actualTotal !== undefined ? Number(z.actualTotal) : (actualCash + actualBeznal + coinsNext);
+        const clubExpense = Number(z.clubExpense) || 0;
+        const expenseNote = z.expenseNote || '';
+        const revenue = Number(z.revenue) || 0;
+        const profit = Number(z.profit) || 0;
+        const cashSales = Number(z.cashSales) || 0;
+        const cardSales = Number(z.cardSales) || 0;
+        const qrSales = Number(z.qrSales) || 0;
+        const expectedCash = Number(z.expectedCash) || 0;
+        const cashDiff = Number(z.cashDiff) || 0;
+        const stockDiffMoney = Number(z.stockDiffMoney) || 0;
+
+        const header = isEdited
+          ? `<b>✏️ Z-ОТЧЕТ СМЕНЫ (ИСПРАВЛЕН) — ${escapeHtml(state.settings.clubName)}</b>\n`
+          : `<b>📊 Z-ОТЧЕТ СМЕНЫ — ${escapeHtml(state.settings.clubName)}</b>\n`;
+
+        return header +
+          `📅 Дата отчета: <b>${fmtDateOnly(z.openedAt)}</b>\n` +
+          `🕒 Смена: ${fmtTime(z.openedAt)} → ${fmtTime(z.closedAt)}\n` +
+          `👤 Админ: ${escapeHtml(z.adminName)}\n` +
+          (isEdited && z.editedBy ? `🔧 Скорректировал: ${escapeHtml(z.editedBy)}\n` : '') +
+          `\n<b>🎮 ЗАВЕРШЕНИЕ СМЕНЫ GAMECLASS: ${fmtMoney(clubTotal)}</b>\n` +
+          `<b>🏦 ОБЩАЯ КАССА (ФАКТ, с монетами): ${fmtMoney(actualTotal)}</b>\n` +
+          `💵 Купюры к сдаче: <b>${fmtMoney(actualCash)}</b>\n` +
+          `💳 Карта / QR: ${fmtMoney(actualBeznal)}\n` +
+          `🪙 Монеты (включены в факт): <b>${fmtMoney(coinsNext)}</b> (было: ${fmtMoney(startCoins)})\n` +
+          (clubExpense > 0 ? `💸 Расходы из кассы: −${fmtMoney(clubExpense)}${expenseNote ? ' (' + escapeHtml(expenseNote) + ')' : ''}\n` : (expenseNote ? `💸 Комментарий к расходам: ${escapeHtml(expenseNote)}\n` : '')) +
+          `<b>🥤 ВЫРУЧКА БАРА (АВТО): ${fmtMoney(revenue)}</b> (${z.checksCount || 0} чеков, прибыль: ${fmtMoney(profit)})\n` +
+          `   └ Бар Нал: ${fmtMoney(cashSales)} | Бар Карта/QR: ${fmtMoney(cardSales + qrSales)}\n` +
+          `\n<b>⚖️ СВЕРКА КАССЫ (КЛУБ + БАР):</b>\n` +
+          `• Должно быть: ${fmtMoney(expectedCash)}\n` +
+          `• По факту: ${fmtMoney(actualTotal)}\n` +
+          `• Итог сверки: <b>${cashDiff === 0 ? '0 с (Сходится ✅)' : (cashDiff > 0 ? '+' : '') + fmtMoney(cashDiff)}</b>\n\n` +
+          `📦 Ревизия витрины (${stockDiffMoney > 0 ? '+' : ''}${fmtMoney(stockDiffMoney)}):\n${discText}` +
+          (z.note ? `\n📝 Комментарий: ${escapeHtml(z.note)}` : '');
       }
 
       // ---------- REPORTS ----------
@@ -1816,7 +1852,7 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
           if (byPay[l.paymentMethod] !== undefined) byPay[l.paymentMethod] += l.total;
         });
 
-        const supplySum = state.logs.filter(l => l.type === 'supply').reduce((s, l) => s + l.total, 0);
+        const supplySum = state.logs.filter(l => l.type === 'supply' && !l.cancelled).reduce((s, l) => s + l.total, 0);
         const writeoffSum = state.logs.filter(l => l.type === 'writeoff').reduce((s, l) => s + l.total, 0);
 
         document.getElementById('rep-revenue').textContent = fmtMoney(revenue);
@@ -1856,27 +1892,37 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
 
         tbody.innerHTML = filtered.map(l => {
           const isRefunded = !!l.refunded;
+          const isCancelled = !!l.cancelled;
           let sumHtml = '—';
           if (l.type === 'sale') sumHtml = `<span class="${isRefunded ? 'line-through text-slate-500' : 'text-emerald-400 font-bold'}">+${fmtMoney(l.total)}</span>`;
-          else if (l.type === 'supply') sumHtml = `<span class="text-slate-200 font-semibold">${fmtMoney(l.total)}</span>`;
+          else if (l.type === 'supply') sumHtml = `<span class="${isCancelled ? 'line-through text-slate-500' : 'text-slate-200 font-semibold'}">${fmtMoney(l.total)}</span>`;
           else if (l.type === 'writeoff') sumHtml = `<span class="text-rose-400 font-semibold">−${fmtMoney(l.total)}</span>`;
 
           const actorTag = l.actor ? ` <span class="text-slate-500">[${escapeHtml(l.actor)}]</span>` : '';
+          const editedTag = l.editedAt ? ' <span class="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 text-[10px] font-bold">испр.</span>' : '';
+          const cancelTag = isCancelled ? ' <span class="text-rose-400 font-semibold">(Отменено)</span>' : '';
           const extraMeta = l.type === 'sale'
             ? `<span class="text-slate-400"> · ${escapeHtml(l.station || 'Бар')} · ${payLabels[l.paymentMethod] || ''}</span>${isRefunded ? ' <span class="text-rose-400 font-semibold">(Возврат)</span>' : ''}`
-            : '';
+            : (editedTag + cancelTag);
+
+          const canEditStockLog = !isCancelled && (l.type === 'supply' || l.type === 'transfer') && !!parseStockLogMeta(l);
+          let actionHtml = '<span class="text-slate-600 text-xs">—</span>';
+          if (l.type === 'sale' && !isRefunded) {
+            actionHtml = `<button data-refund-id="${l.id}" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-rose-500/20 hover:text-rose-300 text-slate-400 text-[11px] font-semibold transition">Вернуть</button>`;
+          } else if (canEditStockLog) {
+            actionHtml = `<div class="inline-flex items-center gap-1">
+              <button data-edit-stock-log="${l.id}" class="px-2 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/30 text-amber-300 text-[11px] font-semibold transition">Изменить</button>
+              <button data-cancel-stock-log="${l.id}" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-rose-500/20 text-slate-400 hover:text-rose-300 text-[11px] font-semibold transition">Отменить</button>
+            </div>`;
+          }
 
           return `
-            <tr class="hover:bg-slate-800/30 transition">
+            <tr class="hover:bg-slate-800/30 transition ${isCancelled ? 'opacity-60' : ''}">
               <td class="py-3 px-4 text-xs text-slate-400 whitespace-nowrap">${fmtTime(l.timestamp)}</td>
               <td class="py-3 px-3 whitespace-nowrap">${typeBadges[l.type] || l.type}</td>
-              <td class="py-3 px-3 text-xs text-slate-200">${escapeHtml(l.summary)}${extraMeta}${actorTag}</td>
+              <td class="py-3 px-3 text-xs text-slate-200 ${isCancelled ? 'line-through' : ''}">${escapeHtml(l.summary)}${extraMeta}${actorTag}</td>
               <td class="py-3 px-3 text-right text-xs whitespace-nowrap">${sumHtml}</td>
-              <td class="py-3 px-4 text-right whitespace-nowrap">
-                ${l.type === 'sale' && !isRefunded
-                  ? `<button data-refund-id="${l.id}" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-rose-500/20 hover:text-rose-300 text-slate-400 text-[11px] font-semibold transition">Вернуть</button>`
-                  : '<span class="text-slate-600 text-xs">—</span>'}
-              </td>
+              <td class="py-3 px-4 text-right whitespace-nowrap">${actionHtml}</td>
             </tr>`;
         }).join('');
       }
@@ -2079,8 +2125,182 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
               ${discHtml}
             </div>
             ${z.note ? `<div class="text-slate-400">Комментарий: <span class="text-slate-200">${escapeHtml(z.note)}</span></div>` : ''}
+            ${z.editedAt ? `<div class="text-[11px] text-amber-400 bg-amber-500/10 border border-amber-500/30 rounded-lg px-2.5 py-1.5">Скорректирован: ${fmtTime(z.editedAt)} (${escapeHtml(z.editedBy || 'Владелец')})</div>` : ''}
+            ${isOwner() ? `
+            <div class="flex justify-end gap-2 pt-2 border-t border-slate-800">
+              <button type="button" id="btn-edit-z-modal" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition">
+                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                <span>Корректировать Z-отчет</span>
+              </button>
+            </div>` : ''}
           </div>
         `);
+
+        const editBtn = document.getElementById('btn-edit-z-modal');
+        if (editBtn) {
+          editBtn.addEventListener('click', () => openEditZReportModal(z.id));
+        }
+      }
+
+      function openEditZReportModal(zId) {
+        if (!isOwner()) return;
+        const z = state.shifts.find(x => x.id === zId);
+        if (!z) return;
+        const isLatestShift = state.shifts.length > 0 && state.shifts[0].id === z.id;
+        const hasTg = !!(state.settings.tgToken && state.settings.tgChatId);
+
+        openModal(`Корректировка Z-отчета (${z.adminName})`, `
+          <form id="form-edit-z" class="flex flex-col gap-3 text-xs">
+            <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800 flex justify-between items-center">
+              <span class="text-slate-400">Дата отчета: <strong class="text-white">${fmtDateOnly(z.openedAt)}</strong></span>
+              <span class="text-slate-400">${fmtTime(z.openedAt)} → ${fmtTime(z.closedAt)}</span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">🎮 Выручка GameClass (с)</label>
+                <input id="ez-club" type="number" min="0" value="${Number(z.clubTotal) || 0}" required class="ez-inp w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm font-bold text-white focus:outline-none focus:border-cyan-500" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">🥤 Выручка бара (с)</label>
+                <input id="ez-bar" type="number" min="0" value="${Number(z.revenue) || 0}" required class="ez-inp w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm font-bold text-white focus:outline-none focus:border-cyan-500" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">💵 Купюры (с)</label>
+                <input id="ez-cash" type="number" min="0" value="${Number(z.actualCash) || 0}" required class="ez-inp w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm font-bold text-white focus:outline-none focus:border-emerald-500" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">💳 Карта / QR (с)</label>
+                <input id="ez-beznal" type="number" min="0" value="${Number(z.actualBeznal) || 0}" required class="ez-inp w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm font-bold text-white focus:outline-none focus:border-cyan-500" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">🪙 Монеты (с)</label>
+                <input id="ez-coins" type="number" min="0" value="${Number(z.coinsNext) || 0}" required class="ez-inp w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm font-bold text-white focus:outline-none focus:border-amber-500" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2">
+              <div class="col-span-1">
+                <label class="block text-[11px] text-slate-400 mb-1">💸 Расходы (с)</label>
+                <input id="ez-expense" type="number" min="0" value="${Number(z.clubExpense) || 0}" required class="ez-inp w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm font-bold text-white focus:outline-none focus:border-rose-500" />
+              </div>
+              <div class="col-span-2">
+                <label class="block text-[11px] text-slate-400 mb-1">Комментарий к расходам</label>
+                <input id="ez-expense-note" type="text" value="${escapeHtml(z.expenseNote || '')}" placeholder="На что потрачено..." class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none focus:border-rose-500" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">📝 Комментарий к смене</label>
+              <input id="ez-note" type="text" value="${escapeHtml(z.note || '')}" placeholder="Причина корректировки или заметка..." class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none focus:border-cyan-500" />
+            </div>
+
+            <!-- Live recalculated summary -->
+            <div class="bg-slate-950 p-3 rounded-xl border border-slate-800 flex flex-col gap-1">
+              <div class="flex justify-between"><span class="text-slate-400">Ожидалось (Клуб + Бар − Расх.):</span><span id="ez-prev-expected" class="text-white font-semibold">0 с</span></div>
+              <div class="flex justify-between"><span class="text-slate-400">Факт всего (Купюры + Безнал + Монеты):</span><span id="ez-prev-actual" class="text-white font-semibold">0 с</span></div>
+              <div class="flex justify-between pt-1 border-t border-slate-800"><span class="text-slate-300 font-semibold">Новая сверка кассы:</span><span id="ez-prev-diff" class="font-extrabold text-sm">0 с</span></div>
+            </div>
+
+            ${(z.discrepancies && z.discrepancies.length > 0) ? `
+            <label class="inline-flex items-center gap-2 text-slate-300 cursor-pointer">
+              <input id="ez-clear-disc" type="checkbox" class="rounded border-slate-700 bg-slate-950 text-rose-500 focus:ring-0" />
+              <span>Сбросить расхождения по витрине (если админ ошибся при подсчёте)</span>
+            </label>` : ''}
+
+            ${isLatestShift ? `
+            <label class="inline-flex items-center gap-2 text-slate-300 cursor-pointer">
+              <input id="ez-sync-coins" type="checkbox" checked class="rounded border-slate-700 bg-slate-950 text-amber-500 focus:ring-0" />
+              <span>Обновить монеты для следующей смены (это последняя смена)</span>
+            </label>` : ''}
+
+            ${hasTg ? `
+            <label class="inline-flex items-center gap-2 text-slate-300 cursor-pointer">
+              <input id="ez-send-tg" type="checkbox" checked class="rounded border-slate-700 bg-slate-950 text-sky-500 focus:ring-0" />
+              <span>Отправить исправленный Z-отчет в Telegram</span>
+            </label>` : ''}
+
+            <div class="flex justify-end gap-2 pt-2 border-t border-slate-800">
+              <button type="button" id="ez-cancel" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold">Отмена</button>
+              <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold">Сохранить изменения</button>
+            </div>
+          </form>
+        `);
+
+        function recalcPreview() {
+          const club = parseFloat(document.getElementById('ez-club').value) || 0;
+          const bar = parseFloat(document.getElementById('ez-bar').value) || 0;
+          const cash = parseFloat(document.getElementById('ez-cash').value) || 0;
+          const beznal = parseFloat(document.getElementById('ez-beznal').value) || 0;
+          const coins = parseFloat(document.getElementById('ez-coins').value) || 0;
+          const exp = parseFloat(document.getElementById('ez-expense').value) || 0;
+
+          const expected = club + bar - exp;
+          const actual = cash + beznal + coins;
+          const diff = actual - expected;
+
+          document.getElementById('ez-prev-expected').textContent = fmtMoney(expected);
+          document.getElementById('ez-prev-actual').textContent = fmtMoney(actual);
+          const dEl = document.getElementById('ez-prev-diff');
+          dEl.textContent = diff === 0 ? '0 с (Сходится ✅)' : (diff > 0 ? '+' : '') + fmtMoney(diff);
+          dEl.className = 'font-extrabold text-sm ' + (diff < 0 ? 'text-rose-400' : diff > 0 ? 'text-cyan-300' : 'text-emerald-400');
+        }
+
+        document.querySelectorAll('.ez-inp').forEach(inp => inp.addEventListener('input', recalcPreview));
+        recalcPreview();
+        document.getElementById('ez-cancel').addEventListener('click', () => openZReportModal(z.id));
+
+        document.getElementById('form-edit-z').addEventListener('submit', e => {
+          e.preventDefault();
+          const club = parseFloat(document.getElementById('ez-club').value) || 0;
+          const bar = parseFloat(document.getElementById('ez-bar').value) || 0;
+          const cash = parseFloat(document.getElementById('ez-cash').value) || 0;
+          const beznal = parseFloat(document.getElementById('ez-beznal').value) || 0;
+          const coins = parseFloat(document.getElementById('ez-coins').value) || 0;
+          const exp = parseFloat(document.getElementById('ez-expense').value) || 0;
+          const expNote = document.getElementById('ez-expense-note').value.trim();
+          const note = document.getElementById('ez-note').value.trim();
+
+          z.clubTotal = club;
+          z.revenue = bar;
+          z.actualCash = cash;
+          z.cashToHandOver = cash;
+          z.actualBeznal = beznal;
+          z.coinsNext = coins;
+          z.clubExpense = exp;
+          z.expenseNote = expNote;
+          z.note = note;
+          z.actualTotal = cash + beznal + coins;
+          z.expectedCash = club + bar - exp;
+          z.cashDiff = z.actualTotal - z.expectedCash;
+          z.grandTotal = club + bar;
+          z.editedAt = new Date().toISOString();
+          z.editedBy = ui.currentUser.name;
+
+          const clearDiscCb = document.getElementById('ez-clear-disc');
+          if (clearDiscCb && clearDiscCb.checked) {
+            z.discrepancies = [];
+            z.stockDiffMoney = 0;
+          }
+
+          const syncCoinsCb = document.getElementById('ez-sync-coins');
+          if (isLatestShift && syncCoinsCb && syncCoinsCb.checked) {
+            state.lastCoins = coins;
+          }
+
+          saveState();
+          closeModal();
+          renderAll();
+          showToast('Z-отчет успешно скорректирован', 'success');
+
+          const sendTgCb = document.getElementById('ez-send-tg');
+          if (hasTg && sendTgCb && sendTgCb.checked) {
+            sendTelegram(formatZReportTelegram(z, true), false);
+          }
+        });
       }
 
       function openZPreviewModal() {
@@ -2246,6 +2466,11 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
             type: 'supply',
             timestamp: new Date().toISOString(),
             actor: ui.currentUser.name,
+            productId: p.id,
+            productName: p.name,
+            qty,
+            buyPrice,
+            note,
             summary: `${p.name} +${qty} шт на склад` + (note ? ` (${note})` : ''),
             total: Math.round(qty * buyPrice)
           });
@@ -2311,6 +2536,9 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
             type: 'transfer',
             timestamp: new Date().toISOString(),
             actor: ui.currentUser.name,
+            productId: p.id,
+            productName: p.name,
+            qty,
             summary: `${p.name}: ${qty} шт (Склад → Магазин)`,
             total: 0
           });
@@ -2486,14 +2714,326 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
           } else {
             const warehouseQty = parseInt(document.getElementById('pr-wh').value, 10) || 0;
             const shopQty = parseInt(document.getElementById('pr-sh').value, 10) || 0;
+            const newId = 'p_' + Date.now();
             state.products.push({
-              id: 'p_' + Date.now(), name, emoji, category, buyPrice, sellPrice, warehouseQty, shopQty, minShop
+              id: newId, name, emoji, category, buyPrice, sellPrice, warehouseQty, shopQty, minShop
             });
+            if (warehouseQty > 0 || shopQty > 0) {
+              state.logs.unshift({
+                id: 'log_' + (Date.now() + 1),
+                type: 'supply',
+                timestamp: new Date().toISOString(),
+                actor: ui.currentUser.name,
+                productId: newId,
+                productName: name,
+                isNewProduct: true,
+                qty: warehouseQty,
+                shopQtyAdded: shopQty,
+                buyPrice,
+                note: 'Новый товар',
+                summary: `${name} (новый товар: Склад +${warehouseQty} шт, Витрина +${shopQty} шт)`,
+                total: Math.round((warehouseQty + shopQty) * buyPrice)
+              });
+            }
             showToast(`Товар «${name}» добавлен`, 'success');
           }
           saveState();
           closeModal();
           renderAll();
+        });
+      }
+
+
+      function parseStockLogMeta(l) {
+        if (!l || (l.type !== 'supply' && l.type !== 'transfer')) return null;
+        if (l.productId && l.qty !== undefined) {
+          const p = getProduct(l.productId);
+          return {
+            product: p,
+            productId: l.productId,
+            productName: l.productName || (p ? p.name : 'Товар'),
+            qty: Number(l.qty) || 0,
+            shopQtyAdded: Number(l.shopQtyAdded) || 0,
+            isNewProduct: !!l.isNewProduct,
+            buyPrice: l.buyPrice !== undefined ? Number(l.buyPrice) : (p ? p.buyPrice : 0),
+            note: l.note || ''
+          };
+        }
+        if (l.type === 'supply') {
+          const m = String(l.summary || '').match(/^(.+?)\s+\+(\d+)\s+шт\s+на\s+склад(?:\s*\((.*)\))?$/);
+          if (m) {
+            const pName = m[1].trim();
+            const qty = parseInt(m[2], 10) || 0;
+            const note = (m[3] || '').trim();
+            const p = state.products.find(x => x.name === pName) || null;
+            const buyPrice = qty > 0 && l.total ? Math.round(l.total / qty) : (p ? p.buyPrice : 0);
+            return { product: p, productId: p ? p.id : null, productName: pName, qty, shopQtyAdded: 0, isNewProduct: false, buyPrice, note };
+          }
+        }
+        if (l.type === 'transfer') {
+          const m = String(l.summary || '').match(/^(.+?):\s+(\d+)\s+шт\s+\(Склад\s*→\s*Магазин\)$/);
+          if (m) {
+            const pName = m[1].trim();
+            const qty = parseInt(m[2], 10) || 0;
+            const p = state.products.find(x => x.name === pName) || null;
+            return { product: p, productId: p ? p.id : null, productName: pName, qty, shopQtyAdded: 0, isNewProduct: false, buyPrice: 0, note: '' };
+          }
+        }
+        return null;
+      }
+
+      function openSupplyHistoryModal(filterType = 'all') {
+        if (!isOwner()) return;
+        const stockLogs = state.logs.filter(l => {
+          if (l.type !== 'supply' && l.type !== 'transfer') return false;
+          if (filterType !== 'all' && l.type !== filterType) return false;
+          return true;
+        });
+
+        const totalSupplySum = stockLogs.filter(l => l.type === 'supply' && !l.cancelled).reduce((s, l) => s + (l.total || 0), 0);
+
+        const rowsHtml = stockLogs.length === 0
+          ? '<div class="py-8 text-center text-xs text-slate-500">Записей о пополнениях и перемещениях пока нет</div>'
+          : stockLogs.slice(0, 60).map(l => {
+              const meta = parseStockLogMeta(l);
+              const isCancelled = !!l.cancelled;
+              const badge = l.type === 'supply'
+                ? '<span class="px-1.5 py-0.5 rounded bg-violet-500/15 text-violet-300 border border-violet-500/30 text-[10px] font-semibold">Приход</span>'
+                : '<span class="px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 text-[10px] font-semibold">Склад→Витрина</span>';
+              return `
+                <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 flex flex-col gap-1.5 ${isCancelled ? 'opacity-60' : ''}">
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      ${badge}
+                      <span class="text-[11px] text-slate-400">${fmtTime(l.timestamp)}</span>
+                      ${l.editedAt ? '<span class="px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 text-[10px] font-bold">испр.</span>' : ''}
+                      ${isCancelled ? '<span class="text-[10px] text-rose-400 font-bold">ОТМЕНЕНО</span>' : ''}
+                    </div>
+                    ${l.type === 'supply' ? `<span class="text-xs font-bold ${isCancelled ? 'line-through text-slate-500' : 'text-emerald-400'}">${fmtMoney(l.total)}</span>` : ''}
+                  </div>
+                  <div class="text-xs font-semibold text-white ${isCancelled ? 'line-through' : ''}">${escapeHtml(l.summary)}</div>
+                  <div class="flex items-center justify-between gap-2 pt-1">
+                    <span class="text-[11px] text-slate-500">Добавил: ${escapeHtml(l.actor || 'Владелец')}</span>
+                    ${!isCancelled && meta ? `
+                    <div class="flex items-center gap-1.5">
+                      <button type="button" data-hist-edit="${l.id}" class="px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-[11px] font-bold transition">Изменить</button>
+                      <button type="button" data-hist-cancel="${l.id}" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-rose-500/20 text-slate-300 hover:text-rose-300 text-[11px] font-semibold transition">Отменить</button>
+                    </div>` : ''}
+                  </div>
+                </div>`;
+            }).join('');
+
+        openModal('История пополнений бара', `
+          <div class="flex flex-col gap-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5">
+                <button type="button" data-sh-filter="all" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition ${filterType === 'all' ? 'bg-cyan-500/20 border-cyan-400 text-cyan-300' : 'bg-slate-950 border-slate-800 text-slate-400'}">Все</button>
+                <button type="button" data-sh-filter="supply" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition ${filterType === 'supply' ? 'bg-violet-500/20 border-violet-400 text-violet-300' : 'bg-slate-950 border-slate-800 text-slate-400'}">Приходы</button>
+                <button type="button" data-sh-filter="transfer" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition ${filterType === 'transfer' ? 'bg-cyan-500/20 border-cyan-400 text-cyan-300' : 'bg-slate-950 border-slate-800 text-slate-400'}">На витрину</button>
+              </div>
+              <div class="text-xs text-slate-400">Закупок: <strong class="text-emerald-400">${fmtMoney(totalSupplySum)}</strong></div>
+            </div>
+            <div class="flex flex-col gap-2 max-h-[58vh] overflow-y-auto pr-1" id="supply-hist-list">
+              ${rowsHtml}
+            </div>
+          </div>
+        `);
+
+        document.querySelectorAll('[data-sh-filter]').forEach(btn => {
+          btn.addEventListener('click', () => openSupplyHistoryModal(btn.dataset.shFilter));
+        });
+        const listEl = document.getElementById('supply-hist-list');
+        if (listEl) {
+          listEl.addEventListener('click', e => {
+            const ed = e.target.closest('[data-hist-edit]');
+            if (ed) { openEditStockLogModal(ed.dataset.histEdit, () => openSupplyHistoryModal(filterType)); return; }
+            const ca = e.target.closest('[data-hist-cancel]');
+            if (ca) { cancelStockLog(ca.dataset.histCancel, () => openSupplyHistoryModal(filterType)); }
+          });
+        }
+      }
+
+      function openEditStockLogModal(logId, onDone = null) {
+        if (!isOwner()) return;
+        const log = state.logs.find(l => l.id === logId);
+        if (!log || log.cancelled) return;
+        const meta = parseStockLogMeta(log);
+        if (!meta) {
+          showToast('Эту запись нельзя отредактировать автоматически', 'error');
+          return;
+        }
+        const p = meta.product;
+        const isSupply = log.type === 'supply';
+        const isNewProd = meta.isNewProduct;
+
+        openModal(isSupply ? 'Корректировка прихода' : 'Корректировка перемещения', `
+          <form id="form-edit-stock-log" class="flex flex-col gap-3 text-xs">
+            <div class="p-3 rounded-xl bg-slate-950 border border-slate-800">
+              <div class="font-bold text-white text-sm">${escapeHtml(meta.productName)}</div>
+              <div class="text-slate-400 mt-0.5">Дата операции: ${fmtTime(log.timestamp)}</div>
+              ${p ? `<div class="text-slate-400 mt-1">Текущий остаток: Склад <strong class="text-white">${p.warehouseQty} шт</strong> · Витрина <strong class="text-cyan-300">${p.shopQty} шт</strong></div>` : '<div class="text-rose-400 mt-1">Товар удален из каталога — изменится только запись в журнале</div>'}
+            </div>
+
+            ${isSupply ? `
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">${isNewProd ? 'Склад (шт)' : 'Количество прихода (шт)'}</label>
+                <input id="esl-qty" type="number" min="0" value="${meta.qty}" required class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm font-bold text-white focus:outline-none focus:border-emerald-500" />
+              </div>
+              ${isNewProd ? `
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">Витрина (шт)</label>
+                <input id="esl-shop-qty" type="number" min="0" value="${meta.shopQtyAdded}" required class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm font-bold text-white focus:outline-none focus:border-cyan-500" />
+              </div>` : `
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">Цена закупа (с/шт)</label>
+                <input id="esl-price" type="number" min="0" value="${meta.buyPrice}" required class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm font-bold text-white focus:outline-none focus:border-emerald-500" />
+              </div>`}
+            </div>
+            ${isNewProd ? `
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Цена закупа (с/шт)</label>
+              <input id="esl-price" type="number" min="0" value="${meta.buyPrice}" required class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm font-bold text-white focus:outline-none focus:border-emerald-500" />
+            </div>` : `
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Поставщик / комментарий</label>
+              <input id="esl-note" type="text" value="${escapeHtml(meta.note)}" placeholder="Комментарий..." class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none focus:border-emerald-500" />
+            </div>`}
+            ` : `
+            <div>
+              <label class="block text-[11px] text-slate-400 mb-1">Сколько перенесено на витрину (шт)</label>
+              <input id="esl-qty" type="number" min="1" value="${meta.qty}" required class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm font-bold text-white focus:outline-none focus:border-cyan-500" />
+            </div>
+            `}
+
+            <div id="esl-preview" class="p-3 rounded-xl bg-slate-950 border border-slate-800 text-slate-300"></div>
+
+            <div class="flex justify-end gap-2 pt-2 border-t border-slate-800">
+              <button type="button" id="esl-cancel" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold">Отмена</button>
+              <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold">Сохранить корректировку</button>
+            </div>
+          </form>
+        `);
+
+        const qtyInp = document.getElementById('esl-qty');
+        const shopQtyInp = document.getElementById('esl-shop-qty');
+        const priceInp = document.getElementById('esl-price');
+        const prevEl = document.getElementById('esl-preview');
+
+        function updatePreview() {
+          const newQty = Math.max(0, parseInt(qtyInp.value, 10) || 0);
+          const delta = newQty - meta.qty;
+          if (isSupply) {
+            const newPrice = parseFloat(priceInp.value) || 0;
+            const newShopQty = shopQtyInp ? Math.max(0, parseInt(shopQtyInp.value, 10) || 0) : 0;
+            const shopDelta = shopQtyInp ? (newShopQty - meta.shopQtyAdded) : 0;
+            const sum = Math.round((newQty + newShopQty) * newPrice);
+            let stockLine = '';
+            if (p) {
+              const nextWh = Math.max(0, p.warehouseQty + delta);
+              stockLine = `Склад станет: <strong class="text-white">${nextWh} шт</strong> (${delta >= 0 ? '+' : ''}${delta})`;
+              if (shopQtyInp) {
+                const nextSh = Math.max(0, p.shopQty + shopDelta);
+                stockLine += ` · Витрина станет: <strong class="text-cyan-300">${nextSh} шт</strong> (${shopDelta >= 0 ? '+' : ''}${shopDelta})`;
+              }
+            }
+            prevEl.innerHTML = `<div class="flex justify-between"><span>Новая сумма закупки:</span><strong class="text-emerald-400">${fmtMoney(sum)}</strong></div>${stockLine ? '<div class="mt-1 text-[11px] text-slate-400">' + stockLine + '</div>' : ''}`;
+          } else {
+            if (p) {
+              const nextWh = Math.max(0, p.warehouseQty - delta);
+              const nextSh = Math.max(0, p.shopQty + delta);
+              prevEl.innerHTML = `Склад станет: <strong class="text-white">${nextWh} шт</strong> · Витрина станет: <strong class="text-cyan-300">${nextSh} шт</strong>`;
+            } else {
+              prevEl.innerHTML = 'Будет обновлено количество в журнале.';
+            }
+          }
+        }
+
+        qtyInp.addEventListener('input', updatePreview);
+        if (shopQtyInp) shopQtyInp.addEventListener('input', updatePreview);
+        if (priceInp) priceInp.addEventListener('input', updatePreview);
+        updatePreview();
+
+        document.getElementById('esl-cancel').addEventListener('click', () => {
+          if (onDone) onDone(); else closeModal();
+        });
+
+        document.getElementById('form-edit-stock-log').addEventListener('submit', e => {
+          e.preventDefault();
+          const newQty = Math.max(0, parseInt(qtyInp.value, 10) || 0);
+          const delta = newQty - meta.qty;
+
+          if (isSupply) {
+            const newPrice = Math.max(0, parseFloat(priceInp.value) || 0);
+            const newShopQty = shopQtyInp ? Math.max(0, parseInt(shopQtyInp.value, 10) || 0) : 0;
+            const shopDelta = shopQtyInp ? (newShopQty - meta.shopQtyAdded) : 0;
+            const newNote = document.getElementById('esl-note') ? document.getElementById('esl-note').value.trim() : meta.note;
+
+            if (p) {
+              p.warehouseQty = Math.max(0, p.warehouseQty + delta);
+              if (shopQtyInp) p.shopQty = Math.max(0, p.shopQty + shopDelta);
+              p.buyPrice = newPrice;
+            }
+            log.productId = meta.productId;
+            log.productName = meta.productName;
+            log.qty = newQty;
+            if (shopQtyInp) log.shopQtyAdded = newShopQty;
+            log.buyPrice = newPrice;
+            log.note = newNote;
+            log.total = Math.round((newQty + newShopQty) * newPrice);
+            log.summary = isNewProd
+              ? `${meta.productName} (новый товар: Склад +${newQty} шт, Витрина +${newShopQty} шт)`
+              : `${meta.productName} +${newQty} шт на склад` + (newNote ? ` (${newNote})` : '');
+          } else {
+            if (newQty <= 0) return;
+            if (p) {
+              p.warehouseQty = Math.max(0, p.warehouseQty - delta);
+              p.shopQty = Math.max(0, p.shopQty + delta);
+            }
+            log.productId = meta.productId;
+            log.productName = meta.productName;
+            log.qty = newQty;
+            log.summary = `${meta.productName}: ${newQty} шт (Склад → Магазин)`;
+          }
+
+          log.editedAt = new Date().toISOString();
+          log.editedBy = ui.currentUser.name;
+          saveState();
+          renderAll();
+          showToast('Запись и остатки скорректированы', 'success');
+          if (onDone) onDone(); else closeModal();
+        });
+      }
+
+      function cancelStockLog(logId, onDone = null) {
+        if (!isOwner()) return;
+        const log = state.logs.find(l => l.id === logId);
+        if (!log || log.cancelled) return;
+        const meta = parseStockLogMeta(log);
+        if (!meta) return;
+
+        const desc = log.type === 'supply'
+          ? `Отменить приход «${meta.productName}» (${meta.qty} шт${meta.shopQtyAdded ? ' + витрина ' + meta.shopQtyAdded + ' шт' : ''})? Остатки будут уменьшены обратно.`
+          : `Отменить перемещение «${meta.productName}» (${meta.qty} шт)? Товар вернется с витрины обратно на склад.`;
+
+        openConfirmModal('Отменить операцию?', desc, 'Отменить операцию', () => {
+          const p = meta.product;
+          if (p) {
+            if (log.type === 'supply') {
+              p.warehouseQty = Math.max(0, p.warehouseQty - meta.qty);
+              if (meta.shopQtyAdded) p.shopQty = Math.max(0, p.shopQty - meta.shopQtyAdded);
+            } else if (log.type === 'transfer') {
+              p.shopQty = Math.max(0, p.shopQty - meta.qty);
+              p.warehouseQty += meta.qty;
+            }
+          }
+          log.cancelled = true;
+          log.cancelledAt = new Date().toISOString();
+          log.cancelledBy = ui.currentUser.name;
+          saveState();
+          renderAll();
+          showToast('Операция отменена, остатки возвращены', 'info');
+          if (onDone) onDone();
         });
       }
 
@@ -2655,6 +3195,7 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
       document.getElementById('btn-open-transfer').addEventListener('click', () => openTransferModal());
       document.getElementById('btn-open-writeoff').addEventListener('click', () => openWriteoffModal());
       document.getElementById('btn-open-add-product').addEventListener('click', () => openProductModal(null));
+      document.getElementById('btn-open-supply-history').addEventListener('click', () => openSupplyHistoryModal('all'));
       document.getElementById('wh-search').addEventListener('input', e => { ui.whSearch = e.target.value; renderWarehouseTable(); });
       document.getElementById('wh-cat-filter').addEventListener('change', e => { ui.whCategory = e.target.value; renderWarehouseTable(); });
       document.getElementById('wh-low-only').addEventListener('click', () => { ui.whLowOnly = !ui.whLowOnly; renderWarehouseFilters(); renderWarehouseTable(); });
@@ -2694,6 +3235,8 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
       document.getElementById('btn-preview-z').addEventListener('click', openZPreviewModal);
       document.getElementById('btn-confirm-close-shift').addEventListener('click', closeActiveShift);
       document.getElementById('shifts-table-body').addEventListener('click', e => {
+        const editBtn = e.target.closest('[data-edit-z]');
+        if (editBtn) { openEditZReportModal(editBtn.dataset.editZ); return; }
         const btn = e.target.closest('[data-view-z]');
         if (btn) openZReportModal(btn.dataset.viewZ);
       });
@@ -2705,7 +3248,11 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
       });
       document.getElementById('log-table-body').addEventListener('click', e => {
         const ref = e.target.closest('[data-refund-id]');
-        if (ref) refundSale(ref.dataset.refundId);
+        if (ref) { refundSale(ref.dataset.refundId); return; }
+        const ed = e.target.closest('[data-edit-stock-log]');
+        if (ed) { openEditStockLogModal(ed.dataset.editStockLog); return; }
+        const ca = e.target.closest('[data-cancel-stock-log]');
+        if (ca) cancelStockLog(ca.dataset.cancelStockLog);
       });
       document.getElementById('btn-export-csv').addEventListener('click', exportCSV);
       document.getElementById('btn-export-json').addEventListener('click', exportJSON);
@@ -2792,12 +3339,32 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
       });
 
       document.getElementById('btn-copy-sql').addEventListener('click', () => copyText(SUPABASE_SQL));
-      document.getElementById('btn-save-cloud').addEventListener('click', () => {
+      document.getElementById('btn-save-cloud').addEventListener('click', async () => {
         state.settings.supabaseUrl = document.getElementById('set-sb-url').value.trim();
         state.settings.supabaseKey = document.getElementById('set-sb-key').value.trim();
         saveState(false);
-        if (isCloudConfigured()) pushToSupabase(true);
-        else { renderCloudBadge(); showToast('Облачные ключи очищены (локальный режим)', 'info'); }
+        if (!isCloudConfigured()) {
+          renderCloudBadge();
+          showToast('Облачные ключи очищены (локальный режим)', 'info');
+          return;
+        }
+        // Safety guard: never overwrite existing cloud database with empty/demo local state on connect
+        const base = getSupabaseBase();
+        const key = state.settings.supabaseKey.trim();
+        try {
+          const checkRes = await fetch(`${base}/rest/v1/cyberbar_state?id=eq.main&select=updated_at`, {
+            headers: getSupabaseHeaders(key)
+          });
+          if (checkRes.ok) {
+            const rows = await checkRes.json();
+            const isLocalDefault = state.shifts.length === 0 && state.logs.length === 0;
+            if (Array.isArray(rows) && rows.length > 0 && isLocalDefault) {
+              await pullFromSupabase(true);
+              return;
+            }
+          }
+        } catch (err) { /* fallback below */ }
+        pushToSupabase(true);
       });
       document.getElementById('btn-pull-cloud').addEventListener('click', () => {
         const urlVal = document.getElementById('set-sb-url').value.trim();

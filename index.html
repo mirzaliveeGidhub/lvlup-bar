@@ -131,7 +131,7 @@
         </div>
         <div class="leading-tight">
           <div class="font-extrabold text-sm sm:text-base tracking-tight text-white flex items-center gap-1.5">
-            <span id="header-club-name">CyberBar</span> <span class="text-cyan-400">POS</span> <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">v2.13</span>
+            <span id="header-club-name">CyberBar</span> <span class="text-cyan-400">POS</span> <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">v2.14</span>
           </div>
           <div class="flex items-center gap-1.5 text-[11px] text-slate-400">
             <span id="cloud-status-dot" class="w-1.5 h-1.5 rounded-full bg-slate-500"></span>
@@ -140,8 +140,8 @@
         </div>
       </div>
 
-      <!-- Multi-Club Switcher (Owner only) -->
-      <div id="club-switcher" class="owner-only inline-flex items-center bg-slate-900 border border-slate-800 rounded-xl p-0.5 shrink-0" title="Переключение между клубами">
+      <!-- Multi-Club Switcher (Main Owner only) -->
+      <div id="club-switcher" class="super-owner-only inline-flex items-center bg-slate-900 border border-slate-800 rounded-xl p-0.5 shrink-0" title="Переключение между клубами">
         <button type="button" data-switch-club="main" class="club-sw-btn px-2 sm:px-2.5 py-1 rounded-lg text-[11px] font-bold transition">LvLup</button>
         <button type="button" data-switch-club="bootcamp" class="club-sw-btn px-2 sm:px-2.5 py-1 rounded-lg text-[11px] font-bold transition">BootCamp</button>
       </div>
@@ -761,9 +761,26 @@
               <label for="set-club-name" class="block text-xs text-slate-400 mb-1">Название клуба</label>
               <input id="set-club-name" type="text" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-cyan-500" />
             </div>
-            <div>
-              <label for="set-owner-pin" class="block text-xs text-slate-400 mb-1">ПИН владельца (4 цифры)</label>
+            <div class="super-owner-only">
+              <label for="set-owner-pin" class="block text-xs text-slate-400 mb-1">ПИН главного владельца (оба клуба)</label>
               <input id="set-owner-pin" type="text" maxlength="4" pattern="\d{4}" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white font-mono focus:outline-none focus:border-cyan-500" />
+            </div>
+          </div>
+
+          <div class="super-owner-only p-3 rounded-xl bg-slate-950/70 border border-slate-800 flex flex-col gap-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-cyan-300">Второй владелец (доступ только в BootCamp)</span>
+              <span class="text-[10px] text-slate-400">без доступа к LvLup</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label for="set-bc-owner-name" class="block text-[11px] text-slate-400 mb-1">Имя</label>
+                <input id="set-bc-owner-name" type="text" placeholder="Владелец BootCamp" class="w-full px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-xs text-white focus:outline-none focus:border-cyan-500" />
+              </div>
+              <div>
+                <label for="set-bc-owner-pin" class="block text-[11px] text-slate-400 mb-1">ПИН-код (4 цифры, пусто = выкл.)</label>
+                <input id="set-bc-owner-pin" type="text" maxlength="4" placeholder="например, 7777" class="w-full px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-800 text-xs text-white font-mono focus:outline-none focus:border-cyan-500" />
+              </div>
             </div>
           </div>
 
@@ -888,8 +905,31 @@
         { id: 'bootcamp', label: 'BootCamp', defaultName: 'BootCamp' }
       ];
 
+      const SESSION_KEY = 'cyberbar_session_user_v1';
+      function loadSessionUser() {
+        try {
+          const raw = localStorage.getItem(SESSION_KEY);
+          if (raw) {
+            const u = JSON.parse(raw);
+            if (u && (u.role === 'owner' || u.role === 'admin') && u.name) return u;
+          }
+        } catch (e) {}
+        return null;
+      }
+      function saveSessionUser(u) {
+        try {
+          if (u) localStorage.setItem(SESSION_KEY, JSON.stringify(u));
+          else localStorage.removeItem(SESSION_KEY);
+        } catch (e) {}
+      }
+
       function resolveInitialClubId() {
         try {
+          const sess = loadSessionUser();
+          if (sess && sess.lockedClub && CLUBS.some(c => c.id === sess.lockedClub)) {
+            localStorage.setItem(ACTIVE_CLUB_KEY, sess.lockedClub);
+            return sess.lockedClub;
+          }
           const params = new URLSearchParams(window.location.search);
           const qClub = (params.get('club') || '').trim().toLowerCase();
           if (CLUBS.some(c => c.id === qClub)) {
@@ -925,7 +965,9 @@
                 supabaseKey: p.settings.supabaseKey || '',
                 tgToken: p.settings.tgToken || '',
                 tgChatId: p.settings.tgChatId || '',
-                ownerPin: p.settings.ownerPin || '0000'
+                ownerPin: p.settings.ownerPin || '0000',
+                bootcampOwnerName: p.settings.bootcampOwnerName || 'Владелец BootCamp',
+                bootcampOwnerPin: p.settings.bootcampOwnerPin || ''
               };
             }
           }
@@ -933,7 +975,7 @@
         return {};
       }
 
-      function saveSharedCloudCreds(settings) {
+      function saveSharedCloudCreds(settings, forceBootcampOwner = false) {
         if (!settings) return;
         try {
           const prev = loadSharedCloudCreds();
@@ -942,7 +984,13 @@
             supabaseKey: settings.supabaseKey || prev.supabaseKey || '',
             tgToken: settings.tgToken || prev.tgToken || '',
             tgChatId: settings.tgChatId || prev.tgChatId || '',
-            ownerPin: (settings.ownerPin && settings.ownerPin !== '0000') ? settings.ownerPin : (prev.ownerPin || '0000')
+            ownerPin: (settings.ownerPin && settings.ownerPin !== '0000') ? settings.ownerPin : (prev.ownerPin || '0000'),
+            bootcampOwnerName: forceBootcampOwner
+              ? (settings.bootcampOwnerName || 'Владелец BootCamp')
+              : (settings.bootcampOwnerName || prev.bootcampOwnerName || 'Владелец BootCamp'),
+            bootcampOwnerPin: forceBootcampOwner
+              ? (settings.bootcampOwnerPin || '')
+              : (settings.bootcampOwnerPin || prev.bootcampOwnerPin || '')
           };
           localStorage.setItem(SHARED_CLOUD_KEY, JSON.stringify(merged));
         } catch (e) {}
@@ -988,6 +1036,8 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
           settings: {
             clubName: clubMeta.defaultName || 'CyberBar',
             ownerPin: shared.ownerPin || '0000',
+            bootcampOwnerName: shared.bootcampOwnerName || 'Владелец BootCamp',
+            bootcampOwnerPin: shared.bootcampOwnerPin || '',
             allowAdminTransfer: false,
             payrollStartAt: '',
             admins: [
@@ -1009,23 +1059,6 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
       }
 
       let state = loadState();
-      const SESSION_KEY = 'cyberbar_session_user_v1';
-      function loadSessionUser() {
-        try {
-          const raw = localStorage.getItem(SESSION_KEY);
-          if (raw) {
-            const u = JSON.parse(raw);
-            if (u && (u.role === 'owner' || u.role === 'admin') && u.name) return u;
-          }
-        } catch (e) {}
-        return null;
-      }
-      function saveSessionUser(u) {
-        try {
-          if (u) localStorage.setItem(SESSION_KEY, JSON.stringify(u));
-          else localStorage.removeItem(SESSION_KEY);
-        } catch (e) {}
-      }
 
       let ui = {
         currentUser: loadSessionUser() || { role: 'owner', name: 'Владелец' },
@@ -1089,7 +1122,7 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
       }
 
       function switchClub(targetClubId) {
-        if (!isOwner()) return;
+        if (!isSuperOwner()) return;
         if (!CLUBS.some(c => c.id === targetClubId) || targetClubId === activeClubId) return;
         saveSharedCloudCreds(state.settings);
         activeClubId = targetClubId;
@@ -1108,6 +1141,10 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
 
       function isOwner() {
         return ui.currentUser && ui.currentUser.role === 'owner';
+      }
+
+      function isSuperOwner() {
+        return isOwner() && !(ui.currentUser && ui.currentUser.lockedClub);
       }
 
       function canTransfer() {
@@ -1301,6 +1338,30 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
         }
       }
 
+      async function syncBootcampOwnerPinToCloud(bcName, bcPin) {
+        if (!isCloudConfigured()) return;
+        try {
+          const base = getSupabaseBase();
+          const key = state.settings.supabaseKey.trim();
+          const res = await fetch(`${base}/rest/v1/cyberbar_state?id=eq.bootcamp&select=data`, {
+            headers: getSupabaseHeaders(key)
+          });
+          if (!res.ok) return;
+          const rows = await res.json();
+          if (!Array.isArray(rows) || rows.length === 0 || !rows[0].data) return;
+          const bcData = rows[0].data;
+          bcData.settings = Object.assign({}, bcData.settings || {}, {
+            bootcampOwnerName: bcName,
+            bootcampOwnerPin: bcPin
+          });
+          await fetch(`${base}/rest/v1/cyberbar_state?on_conflict=id`, {
+            method: 'POST',
+            headers: getSupabaseHeaders(key, { 'Prefer': 'resolution=merge-duplicates,return=minimal' }),
+            body: JSON.stringify({ id: 'bootcamp', data: bcData, updated_at: new Date().toISOString() })
+          });
+        } catch (e) { /* silent */ }
+      }
+
       async function sendTelegram(text, showFeedback = false) {
         const token = (state.settings.tgToken || '').trim();
         const chatId = (state.settings.tgChatId || '').trim();
@@ -1382,6 +1443,27 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
           if (isCloudConfigured()) pullFromSupabase(false);
           return;
         }
+        const sharedCreds = loadSharedCloudCreds();
+        const bcOwnerPin = (state.settings.bootcampOwnerPin || sharedCreds.bootcampOwnerPin || '').trim();
+        const bcOwnerName = (state.settings.bootcampOwnerName || sharedCreds.bootcampOwnerName || 'Владелец BootCamp').trim();
+        if (bcOwnerPin && /^\d{4}$/.test(bcOwnerPin) && pin === bcOwnerPin) {
+          if (activeClubId !== 'bootcamp') {
+            saveSharedCloudCreds(state.settings);
+            activeClubId = 'bootcamp';
+            try { localStorage.setItem(ACTIVE_CLUB_KEY, 'bootcamp'); } catch (e) {}
+            ui.cart = {};
+            ui.revisionOpen = false;
+            ui.whShowArchived = false;
+            state = loadState('bootcamp');
+          }
+          ui.currentUser = { role: 'owner', name: bcOwnerName || 'Владелец BootCamp', lockedClub: 'bootcamp' };
+          saveSessionUser(ui.currentUser);
+          closeAuthOverlay();
+          renderAll();
+          showToast(`Вход выполнен: ${ui.currentUser.name} (только BootCamp)`, 'success');
+          if (isCloudConfigured()) pullFromSupabase(false);
+          return;
+        }
         const adm = state.settings.admins.find(a => a.pin === pin);
         if (adm) {
           ui.currentUser = { role: 'admin', name: adm.name };
@@ -1429,8 +1511,12 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
 
       function renderRoleVisibility() {
         const owner = isOwner();
+        const superOwner = isSuperOwner();
         document.querySelectorAll('.owner-only').forEach(el => {
           el.classList.toggle('hidden', !owner);
+        });
+        document.querySelectorAll('.super-owner-only').forEach(el => {
+          el.classList.toggle('hidden', !superOwner);
         });
         document.querySelectorAll('.owner-only-col').forEach(el => {
           if (!owner) el.classList.add('hidden');
@@ -2541,6 +2627,11 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
         const s = state.settings;
         document.getElementById('set-club-name').value = s.clubName || '';
         document.getElementById('set-owner-pin').value = s.ownerPin || '0000';
+        const bcNameEl = document.getElementById('set-bc-owner-name');
+        const bcPinEl = document.getElementById('set-bc-owner-pin');
+        const sharedC = loadSharedCloudCreds();
+        if (bcNameEl) bcNameEl.value = s.bootcampOwnerName || sharedC.bootcampOwnerName || 'Владелец BootCamp';
+        if (bcPinEl) bcPinEl.value = (s.bootcampOwnerPin !== undefined ? s.bootcampOwnerPin : (sharedC.bootcampOwnerPin || ''));
         document.getElementById('set-admin-transfer').checked = !!s.allowAdminTransfer;
         document.getElementById('set-sb-url').value = s.supabaseUrl || '';
         document.getElementById('set-sb-key').value = s.supabaseKey || '';
@@ -4022,13 +4113,46 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
       // Settings events
       document.getElementById('btn-save-general').addEventListener('click', () => {
         const clubName = document.getElementById('set-club-name').value.trim() || 'CyberBar';
-        const ownerPin = document.getElementById('set-owner-pin').value.trim();
-        if (!/^\d{4}$/.test(ownerPin)) {
-          showToast('ПИН владельца должен состоять ровно из 4 цифр', 'error');
-          return;
+        if (isSuperOwner()) {
+          const ownerPin = document.getElementById('set-owner-pin').value.trim();
+          if (!/^\d{4}$/.test(ownerPin)) {
+            showToast('ПИН владельца должен состоять ровно из 4 цифр', 'error');
+            return;
+          }
+          const bcName = (document.getElementById('set-bc-owner-name')?.value || '').trim() || 'Владелец BootCamp';
+          const bcPin = (document.getElementById('set-bc-owner-pin')?.value || '').trim();
+          if (bcPin && !/^\d{4}$/.test(bcPin)) {
+            showToast('ПИН владельца BootCamp должен состоять из 4 цифр (или оставьте пустым)', 'error');
+            return;
+          }
+          if (bcPin && bcPin === ownerPin) {
+            showToast('ПИН владельца BootCamp не должен совпадать с ПИН главного владельца', 'error');
+            return;
+          }
+          if (bcPin && state.settings.admins.some(a => a.pin === bcPin)) {
+            showToast('Этот ПИН-код уже занят одним из админов', 'error');
+            return;
+          }
+          state.settings.ownerPin = ownerPin;
+          state.settings.bootcampOwnerName = bcName;
+          state.settings.bootcampOwnerPin = bcPin;
+          saveSharedCloudCreds(state.settings, true);
+          if (activeClubId === 'main') {
+            try {
+              const bcRaw = localStorage.getItem(getStorageKey('bootcamp'));
+              if (bcRaw) {
+                const bcParsed = JSON.parse(bcRaw);
+                if (bcParsed && bcParsed.settings) {
+                  bcParsed.settings.bootcampOwnerName = bcName;
+                  bcParsed.settings.bootcampOwnerPin = bcPin;
+                  localStorage.setItem(getStorageKey('bootcamp'), JSON.stringify(bcParsed));
+                }
+              }
+            } catch (e) {}
+            if (isCloudConfigured()) syncBootcampOwnerPinToCloud(bcName, bcPin);
+          }
         }
         state.settings.clubName = clubName;
-        state.settings.ownerPin = ownerPin;
         state.settings.allowAdminTransfer = document.getElementById('set-admin-transfer').checked;
         saveState();
         renderAll();
@@ -4043,7 +4167,7 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
           showToast('Укажите имя и 4-значный ПИН-код', 'error');
           return;
         }
-        if (pin === state.settings.ownerPin || state.settings.admins.some(a => a.pin === pin)) {
+        if (pin === state.settings.ownerPin || (state.settings.bootcampOwnerPin && pin === state.settings.bootcampOwnerPin) || state.settings.admins.some(a => a.pin === pin)) {
           showToast('Этот ПИН-код уже занят', 'error');
           return;
         }

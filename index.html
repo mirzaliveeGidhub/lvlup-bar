@@ -131,7 +131,7 @@
         </div>
         <div class="leading-tight">
           <div class="font-extrabold text-sm sm:text-base tracking-tight text-white flex items-center gap-1.5">
-            <span id="header-club-name">CyberBar</span> <span class="text-cyan-400">POS</span> <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">v2.7</span>
+            <span id="header-club-name">CyberBar</span> <span class="text-cyan-400">POS</span> <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">v2.9</span>
           </div>
           <div class="flex items-center gap-1.5 text-[11px] text-slate-400">
             <span id="cloud-status-dot" class="w-1.5 h-1.5 rounded-full bg-slate-500"></span>
@@ -160,6 +160,10 @@
         <button data-tab="reports" class="nav-tab owner-only flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold border border-transparent text-slate-300 hover:text-white transition shrink-0">
           <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
           <span class="hidden md:inline">Отчеты</span>
+        </button>
+        <button data-tab="payroll" class="nav-tab owner-only flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold border border-transparent text-slate-300 hover:text-white transition shrink-0">
+          <i data-lucide="banknote" class="w-4 h-4"></i>
+          <span class="hidden md:inline">Зарплата</span>
         </button>
         <button data-tab="settings" class="nav-tab owner-only flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold border border-transparent text-slate-300 hover:text-white transition shrink-0" title="Настройки, Облако, Telegram">
           <i data-lucide="settings" class="w-4 h-4"></i>
@@ -423,7 +427,7 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
             <div>
               <label for="rev-gameclass-total" class="block text-[11px] text-slate-400 mb-1">🎮 Выручка GameClass (с)</label>
-              <input id="rev-gameclass-total" type="number" min="0" placeholder="0" class="rev-calc-inp w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm font-bold text-white focus:outline-none focus:border-cyan-500" />
+              <input id="rev-gameclass-total" type="number" step="any" min="0" placeholder="0" class="rev-calc-inp w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm font-bold text-white focus:outline-none focus:border-cyan-500" />
             </div>
             <div class="owner-only">
               <div class="text-[11px] text-slate-400">🥤 Выручка бара (авто)</div>
@@ -454,19 +458,19 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
             <div>
               <label for="rev-actual-cash" class="block text-[11px] text-slate-400 mb-1">💵 Наличные купюры (без монет, с)</label>
-              <input id="rev-actual-cash" type="number" min="0" placeholder="0" class="rev-calc-inp w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm font-bold text-white focus:outline-none focus:border-cyan-500" />
+              <input id="rev-actual-cash" type="number" step="any" min="0" placeholder="0" class="rev-calc-inp w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm font-bold text-white focus:outline-none focus:border-cyan-500" />
             </div>
             <div>
               <label for="rev-actual-beznal" class="block text-[11px] text-slate-400 mb-1">💳 Карта / QR (с)</label>
-              <input id="rev-actual-beznal" type="number" min="0" placeholder="0" class="rev-calc-inp w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm font-bold text-white focus:outline-none focus:border-cyan-500" />
+              <input id="rev-actual-beznal" type="number" step="any" min="0" placeholder="0" class="rev-calc-inp w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm font-bold text-white focus:outline-none focus:border-cyan-500" />
             </div>
             <div>
               <label for="rev-coins-next" class="block text-[11px] text-slate-400 mb-1">🪙 Монеты отдельно (на след. смену, с)</label>
-              <input id="rev-coins-next" type="number" min="0" placeholder="0" class="rev-calc-inp w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm font-bold text-white focus:outline-none focus:border-amber-500" />
+              <input id="rev-coins-next" type="number" step="any" min="0" placeholder="0" class="rev-calc-inp w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm font-bold text-white focus:outline-none focus:border-amber-500" />
             </div>
             <div>
               <label for="rev-club-expense" class="block text-[11px] text-slate-400 mb-1">💸 Расходы из кассы (с)</label>
-              <input id="rev-club-expense" type="number" min="0" placeholder="0" class="rev-calc-inp w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm font-bold text-white focus:outline-none focus:border-rose-500" />
+              <input id="rev-club-expense" type="number" step="any" min="0" placeholder="0" class="rev-calc-inp w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm font-bold text-white focus:outline-none focus:border-rose-500" />
             </div>
           </div>
           <div>
@@ -614,6 +618,105 @@
       </div>
     </section>
 
+    <!-- ==================== VIEW 4.5: PAYROLL (OWNER) ==================== -->
+    <section id="view-payroll" class="view-section hidden flex-col gap-5">
+      <!-- Period Filter & Actions -->
+      <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-1.5" id="payroll-presets">
+          <button data-paypreset="month" class="pay-preset-btn px-3 py-1.5 rounded-lg text-xs font-semibold border transition">Этот месяц</button>
+          <button data-paypreset="half1" class="pay-preset-btn px-3 py-1.5 rounded-lg text-xs font-semibold border transition">1–15 число</button>
+          <button data-paypreset="half2" class="pay-preset-btn px-3 py-1.5 rounded-lg text-xs font-semibold border transition">16–конец</button>
+          <button data-paypreset="prev_month" class="pay-preset-btn px-3 py-1.5 rounded-lg text-xs font-semibold border transition">Прошлый мес.</button>
+          <button data-paypreset="all" class="pay-preset-btn px-3 py-1.5 rounded-lg text-xs font-semibold border transition">Всё время</button>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <input id="pay-date-from" type="date" class="px-2.5 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none focus:border-cyan-500" />
+          <span class="text-xs text-slate-500">—</span>
+          <input id="pay-date-to" type="date" class="px-2.5 py-1.5 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none focus:border-cyan-500" />
+          <button id="btn-pay-payout" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition">
+            <i data-lucide="banknote" class="w-3.5 h-3.5"></i>
+            <span>Выдать ЗП / аванс</span>
+          </button>
+          <button id="btn-pay-adjust" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-amber-300 transition">
+            <i data-lucide="sliders" class="w-3.5 h-3.5"></i>
+            <span>Премия / Штраф</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- KPI Cards -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4">
+          <div class="text-xs text-slate-400">Отработано смен</div>
+          <div id="pay-kpi-shifts" class="text-2xl font-extrabold text-white mt-1">0</div>
+          <div id="pay-kpi-hours" class="text-xs text-slate-400 mt-0.5">0 ч всего</div>
+        </div>
+        <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4">
+          <div class="text-xs text-slate-400">Начислено за период</div>
+          <div id="pay-kpi-earned" class="text-2xl font-extrabold text-cyan-400 mt-1">0 с</div>
+          <div id="pay-kpi-adj" class="text-xs text-slate-400 mt-0.5">Фикс за смены</div>
+        </div>
+        <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4">
+          <div class="text-xs text-slate-400">Выдано (авансы и ЗП)</div>
+          <div id="pay-kpi-paid" class="text-2xl font-extrabold text-emerald-400 mt-1">0 с</div>
+          <div class="text-xs text-slate-400 mt-0.5">За выбранный период</div>
+        </div>
+        <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4">
+          <div class="text-xs text-slate-400">Остаток к выдаче</div>
+          <div id="pay-kpi-due" class="text-2xl font-extrabold text-amber-400 mt-1">0 с</div>
+          <div class="text-xs text-slate-400 mt-0.5">Начислено − Выдано</div>
+        </div>
+      </div>
+
+      <!-- Staff Payroll Summary Table -->
+      <div class="bg-slate-900/80 border border-slate-800 rounded-2xl overflow-hidden">
+        <div class="px-4 py-3 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="font-bold text-sm text-white">Расчет зарплаты по сотрудникам</h3>
+            <p class="text-[11px] text-slate-400">Считается по закрытым сменам (фикс за смену). Недостачи из Z-отчетов автоматически не вычитаются.</p>
+          </div>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-800 bg-slate-950/60 text-[11px] uppercase tracking-wider text-slate-400">
+                <th class="py-3 px-4 font-semibold">Сотрудник и ставка</th>
+                <th class="py-3 px-3 font-semibold text-center">Смены / часы</th>
+                <th class="py-3 px-3 font-semibold text-right">Начислено</th>
+                <th class="py-3 px-3 font-semibold text-right">Выдано</th>
+                <th class="py-3 px-3 font-semibold text-right">К выдаче</th>
+                <th class="py-3 px-4 font-semibold text-right">Действия</th>
+              </tr>
+            </thead>
+            <tbody id="payroll-staff-body" class="divide-y divide-slate-800/80 text-xs sm:text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Payouts & Adjustments History -->
+      <div class="bg-slate-900/80 border border-slate-800 rounded-2xl overflow-hidden">
+        <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between">
+          <h3 class="font-bold text-sm text-white">История выплат, авансов, премий и штрафов</h3>
+          <span id="payroll-ops-count" class="text-xs text-slate-400">0 записей</span>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-slate-800 bg-slate-950/60 text-[11px] uppercase tracking-wider text-slate-400">
+                <th class="py-3 px-4 font-semibold">Дата</th>
+                <th class="py-3 px-3 font-semibold">Сотрудник</th>
+                <th class="py-3 px-3 font-semibold">Тип</th>
+                <th class="py-3 px-3 font-semibold">Комментарий</th>
+                <th class="py-3 px-3 font-semibold text-right">Сумма</th>
+                <th class="py-3 px-4 font-semibold text-right">Действие</th>
+              </tr>
+            </thead>
+            <tbody id="payroll-ops-body" class="divide-y divide-slate-800/80 text-xs sm:text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
     <!-- ==================== VIEW 5: SETTINGS (CLOUD, TELEGRAM, STAFF) ==================== -->
     <section id="view-settings" class="view-section hidden flex-col gap-5">
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
@@ -648,8 +751,9 @@
             <div class="text-xs font-bold text-slate-300">Сотрудники (Админы / Кассиры)</div>
             <div id="admins-list" class="flex flex-col gap-2"></div>
             <form id="form-add-admin" class="grid grid-cols-12 gap-2 pt-1">
-              <input id="new-admin-name" type="text" required placeholder="Имя админа (напр. Тимур)" class="col-span-6 px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none focus:border-cyan-500" />
-              <input id="new-admin-pin" type="text" required maxlength="4" placeholder="ПИН (4 ц.)" class="col-span-3 px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white font-mono text-center focus:outline-none focus:border-cyan-500" />
+              <input id="new-admin-name" type="text" required placeholder="Имя админа" class="col-span-4 px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none focus:border-cyan-500" />
+              <input id="new-admin-pin" type="text" required maxlength="4" placeholder="ПИН" class="col-span-2 px-2 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white font-mono text-center focus:outline-none focus:border-cyan-500" />
+              <input id="new-admin-rate" type="number" step="any" min="0" placeholder="Ставка/смена" class="col-span-3 px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none focus:border-emerald-500" />
               <button type="submit" class="col-span-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-emerald-300 transition">+ Добавить</button>
             </form>
           </div>
@@ -776,6 +880,7 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
           logs: [],
           activeShift: null,
           shifts: [],
+          payrollOps: [],
           lastCoins: 0,
           settings: {
             clubName: 'CyberBar',
@@ -834,6 +939,9 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
         whLowOnly: false,
         whShowArchived: false,
         logFilter: 'all',
+        payrollPreset: 'month',
+        payrollFrom: '',
+        payrollTo: '',
         revisionOpen: false,
         revisionCounts: {},
         cloudStatus: 'local' // local | syncing | synced | error
@@ -850,6 +958,7 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
               logs: Array.isArray(parsed.logs) ? parsed.logs : [],
               activeShift: parsed.activeShift || null,
               shifts: Array.isArray(parsed.shifts) ? parsed.shifts : [],
+              payrollOps: Array.isArray(parsed.payrollOps) ? parsed.payrollOps : [],
               lastCoins: Number(parsed.lastCoins) || 0,
               settings: Object.assign({}, def.settings, parsed.settings || {})
             };
@@ -881,9 +990,17 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
         return u.startsWith('https://') && k.length > 10;
       }
 
+      function roundMoney(n) {
+        return Math.round((Number(n) || 0) * 100) / 100;
+      }
+
       function fmtMoney(n) {
-        const val = Math.round(Number(n) || 0);
-        return val.toLocaleString('ru-RU') + ' с';
+        const val = roundMoney(n);
+        const hasFrac = Math.abs(val % 1) > 1e-9;
+        return val.toLocaleString('ru-RU', {
+          minimumFractionDigits: hasFrac ? 2 : 0,
+          maximumFractionDigits: 2
+        }) + ' с';
       }
 
       function fmtTime(iso) {
@@ -1134,7 +1251,7 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
         if (adm) {
           ui.currentUser = { role: 'admin', name: adm.name };
           saveSessionUser(ui.currentUser);
-          if (ui.activeTab === 'reports' || ui.activeTab === 'settings') {
+          if (ui.activeTab === 'reports' || ui.activeTab === 'settings' || ui.activeTab === 'payroll') {
             ui.activeTab = 'shop';
           }
           closeAuthOverlay();
@@ -1165,6 +1282,8 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
           renderShiftView();
         } else if (ui.activeTab === 'reports') {
           renderReports();
+        } else if (ui.activeTab === 'payroll') {
+          renderPayroll();
         } else if (ui.activeTab === 'settings') {
           renderSettings();
         }
@@ -1526,7 +1645,7 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
               <form id="form-open-shift" class="flex items-end gap-2 shrink-0">
                 <div>
                   <label class="block text-[11px] text-slate-400 mb-1">🪙 Монеты с прошл. смены${isOwner() ? '' : ' 🔒'}</label>
-                  <input id="open-shift-cash" type="number" min="0" value="${Number(state.lastCoins) || 0}" ${isOwner() ? '' : 'readonly disabled'} required class="w-40 px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm font-bold text-white ${isOwner() ? 'focus:outline-none focus:border-emerald-500' : 'opacity-75 cursor-not-allowed'}" />
+                  <input id="open-shift-cash" type="number" step="any" min="0" value="${Number(state.lastCoins) || 0}" ${isOwner() ? '' : 'readonly disabled'} required class="w-40 px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm font-bold text-white ${isOwner() ? 'focus:outline-none focus:border-emerald-500' : 'opacity-75 cursor-not-allowed'}" />
                 </div>
                 <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition">Открыть смену</button>
               </form>
@@ -1691,9 +1810,9 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
         const expense = parseFloat(document.getElementById('rev-club-expense').value) || 0;
         const gameclassTotal = parseFloat(document.getElementById('rev-gameclass-total').value) || 0;
 
-        const actualTotal = actualCash + actualBeznal + coinsNext;
-        const expectedTotal = gameclassTotal + barRevenue - expense;
-        const cashDiff = actualTotal - expectedTotal;
+        const actualTotal = roundMoney(actualCash + actualBeznal + coinsNext);
+        const expectedTotal = roundMoney(gameclassTotal + barRevenue - expense);
+        const cashDiff = roundMoney(actualTotal - expectedTotal);
 
         document.getElementById('rev-actual-total-label').textContent = fmtMoney(actualTotal);
         document.getElementById('rev-bar-auto').textContent = fmtMoney(barRevenue);
@@ -1743,9 +1862,9 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
         const note = document.getElementById('rev-note').value.trim();
 
         const startCoins = Number(sh.startCash) || 0;
-        const actualTotal = actualCash + actualBeznal + coinsNext;
-        const expectedCash = clubTotal + revenue - clubExpense;
-        const cashDiff = actualTotal - expectedCash;
+        const actualTotal = roundMoney(actualCash + actualBeznal + coinsNext);
+        const expectedCash = roundMoney(clubTotal + revenue - clubExpense);
+        const cashDiff = roundMoney(actualTotal - expectedCash);
         const cashToHandOver = actualCash;
         const grandTotal = revenue + clubTotal;
 
@@ -1845,7 +1964,7 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
         const activeSales = state.logs.filter(l => l.type === 'sale' && !l.refunded);
         const revenue = activeSales.reduce((s, l) => s + l.total, 0);
         const profit = activeSales.reduce((s, l) => s + (l.profit || 0), 0);
-        const avgCheck = activeSales.length > 0 ? Math.round(revenue / activeSales.length) : 0;
+        const avgCheck = activeSales.length > 0 ? roundMoney(revenue / activeSales.length) : 0;
 
         const byPay = { cash: 0, card: 0, qr: 0 };
         activeSales.forEach(l => {
@@ -1927,6 +2046,297 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
         }).join('');
       }
 
+
+      // ---------- PAYROLL ----------
+      function toLocalYMD(dateObj) {
+        const d = dateObj instanceof Date ? dateObj : new Date(dateObj);
+        if (isNaN(d.getTime())) return '';
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+      }
+
+      function applyPayrollPreset(preset) {
+        ui.payrollPreset = preset;
+        const now = new Date();
+        const y = now.getFullYear();
+        const m = now.getMonth();
+        const lastDay = new Date(y, m + 1, 0).getDate();
+        if (preset === 'month') {
+          ui.payrollFrom = toLocalYMD(new Date(y, m, 1));
+          ui.payrollTo = toLocalYMD(new Date(y, m, lastDay));
+        } else if (preset === 'half1') {
+          ui.payrollFrom = toLocalYMD(new Date(y, m, 1));
+          ui.payrollTo = toLocalYMD(new Date(y, m, 15));
+        } else if (preset === 'half2') {
+          ui.payrollFrom = toLocalYMD(new Date(y, m, 16));
+          ui.payrollTo = toLocalYMD(new Date(y, m, lastDay));
+        } else if (preset === 'prev_month') {
+          const pmStart = new Date(y, m - 1, 1);
+          const pmEnd = new Date(y, m, 0);
+          ui.payrollFrom = toLocalYMD(pmStart);
+          ui.payrollTo = toLocalYMD(pmEnd);
+        } else {
+          ui.payrollFrom = '';
+          ui.payrollTo = '';
+        }
+      }
+
+      function getAdminRateByName(name) {
+        const adm = (state.settings.admins || []).find(a => a.name === name);
+        return adm ? (Number(adm.shiftRate) || 0) : 0;
+      }
+
+      function getAllStaffNames() {
+        const set = new Set();
+        (state.settings.admins || []).forEach(a => { if (a.name) set.add(a.name); });
+        (state.shifts || []).forEach(z => { if (z.adminName && z.adminName !== 'Владелец') set.add(z.adminName); });
+        (state.payrollOps || []).forEach(op => { if (op.adminName) set.add(op.adminName); });
+        return Array.from(set);
+      }
+
+      function inPayrollRange(ymd) {
+        if (!ymd) return true;
+        if (ui.payrollFrom && ymd < ui.payrollFrom) return false;
+        if (ui.payrollTo && ymd > ui.payrollTo) return false;
+        return true;
+      }
+
+      function renderPayroll() {
+        if (!isOwner()) return;
+        if (!ui.payrollFrom && !ui.payrollTo && ui.payrollPreset !== 'all') {
+          applyPayrollPreset(ui.payrollPreset || 'month');
+        }
+        if (!Array.isArray(state.payrollOps)) state.payrollOps = [];
+
+        document.getElementById('pay-date-from').value = ui.payrollFrom || '';
+        document.getElementById('pay-date-to').value = ui.payrollTo || '';
+        document.querySelectorAll('.pay-preset-btn').forEach(btn => {
+          const active = btn.dataset.paypreset === ui.payrollPreset;
+          btn.className = 'pay-preset-btn px-3 py-1.5 rounded-lg text-xs font-semibold border transition ' + (
+            active
+              ? 'bg-cyan-500/20 border-cyan-400/60 text-cyan-300'
+              : 'bg-slate-950 border-slate-800 text-slate-400 hover:text-white'
+          );
+        });
+
+        const periodShifts = (state.shifts || []).filter(z => inPayrollRange(toLocalYMD(z.openedAt)));
+        const periodOps = state.payrollOps.filter(op => inPayrollRange(op.date || toLocalYMD(op.timestamp)));
+
+        const staffNames = getAllStaffNames();
+        let totalShifts = 0, totalHours = 0, totalEarned = 0, totalPaid = 0, totalDue = 0;
+
+        const rows = staffNames.map(name => {
+          const rate = getAdminRateByName(name);
+          const myShifts = periodShifts.filter(z => z.adminName === name);
+          const shiftsCount = myShifts.length;
+          let hours = 0;
+          myShifts.forEach(z => {
+            const ms = new Date(z.closedAt).getTime() - new Date(z.openedAt).getTime();
+            if (ms > 0 && ms < 48 * 3600 * 1000) hours += ms / 3600000;
+          });
+          hours = Math.round(hours * 10) / 10;
+
+          const baseEarned = roundMoney(shiftsCount * rate);
+          const myOps = periodOps.filter(op => op.adminName === name);
+          const bonuses = roundMoney(myOps.filter(op => op.type === 'bonus').reduce((s, o) => s + (Number(o.amount) || 0), 0));
+          const penalties = roundMoney(myOps.filter(op => op.type === 'penalty').reduce((s, o) => s + (Number(o.amount) || 0), 0));
+          const paid = roundMoney(myOps.filter(op => op.type === 'payout').reduce((s, o) => s + (Number(o.amount) || 0), 0));
+          const netEarned = roundMoney(baseEarned + bonuses - penalties);
+          const due = roundMoney(netEarned - paid);
+
+          totalShifts += shiftsCount;
+          totalHours += hours;
+          totalEarned = roundMoney(totalEarned + netEarned);
+          totalPaid = roundMoney(totalPaid + paid);
+          totalDue = roundMoney(totalDue + due);
+
+          return { name, rate, shiftsCount, hours, baseEarned, bonuses, penalties, netEarned, paid, due };
+        });
+
+        document.getElementById('pay-kpi-shifts').textContent = String(totalShifts);
+        document.getElementById('pay-kpi-hours').textContent = (Math.round(totalHours * 10) / 10) + ' ч всего';
+        document.getElementById('pay-kpi-earned').textContent = fmtMoney(totalEarned);
+        document.getElementById('pay-kpi-paid').textContent = fmtMoney(totalPaid);
+        const dueEl = document.getElementById('pay-kpi-due');
+        dueEl.textContent = fmtMoney(totalDue);
+        dueEl.className = 'text-2xl font-extrabold mt-1 ' + (totalDue > 0 ? 'text-amber-400' : totalDue < 0 ? 'text-rose-400' : 'text-emerald-400');
+
+        const staffTbody = document.getElementById('payroll-staff-body');
+        if (rows.length === 0) {
+          staffTbody.innerHTML = `<tr><td colspan="6" class="py-10 text-center text-slate-500 text-xs">Добавьте сотрудников в «Настройках», чтобы вести учет зарплаты</td></tr>`;
+        } else {
+          staffTbody.innerHTML = rows.map(r => {
+            const adjParts = [];
+            if (r.bonuses > 0) adjParts.push(`<span class="text-emerald-400">+${fmtMoney(r.bonuses)}</span>`);
+            if (r.penalties > 0) adjParts.push(`<span class="text-rose-400">−${fmtMoney(r.penalties)}</span>`);
+            return `
+              <tr class="hover:bg-slate-800/30 transition">
+                <td class="py-3 px-4">
+                  <div class="font-bold text-white">${escapeHtml(r.name)}</div>
+                  <div class="text-[11px] ${r.rate > 0 ? 'text-slate-400' : 'text-amber-400'}">
+                    ${r.rate > 0 ? fmtMoney(r.rate) + ' / смена' : 'Ставка не задана'}
+                  </div>
+                </td>
+                <td class="py-3 px-3 text-center whitespace-nowrap">
+                  <div class="font-bold text-white">${r.shiftsCount} смен</div>
+                  <div class="text-[11px] text-slate-400">${r.hours} ч</div>
+                </td>
+                <td class="py-3 px-3 text-right whitespace-nowrap">
+                  <div class="font-bold text-cyan-300">${fmtMoney(r.netEarned)}</div>
+                  ${adjParts.length > 0 ? `<div class="text-[10px]">${adjParts.join(' · ')}</div>` : ''}
+                </td>
+                <td class="py-3 px-3 text-right font-semibold text-emerald-400 whitespace-nowrap">${fmtMoney(r.paid)}</td>
+                <td class="py-3 px-3 text-right font-extrabold whitespace-nowrap ${r.due > 0 ? 'text-amber-400' : r.due < 0 ? 'text-rose-400' : 'text-emerald-400'}">
+                  ${fmtMoney(r.due)}
+                </td>
+                <td class="py-3 px-4 text-right whitespace-nowrap">
+                  <div class="inline-flex items-center gap-1.5">
+                    <button data-pay-admin="${escapeHtml(r.name)}" data-pay-due="${Math.max(0, r.due)}" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/30 text-emerald-300 text-xs font-semibold transition">Выдать</button>
+                    <button data-rate-admin="${escapeHtml(r.name)}" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition">Ставка</button>
+                  </div>
+                </td>
+              </tr>`;
+          }).join('');
+        }
+
+        document.getElementById('payroll-ops-count').textContent = periodOps.length + ' записей';
+        const opsTbody = document.getElementById('payroll-ops-body');
+        if (periodOps.length === 0) {
+          opsTbody.innerHTML = `<tr><td colspan="6" class="py-10 text-center text-slate-500 text-xs">Выплат и корректировок за выбранный период пока нет</td></tr>`;
+        } else {
+          const opBadges = {
+            payout: '<span class="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 text-[11px] font-semibold">Выплата / аванс</span>',
+            bonus: '<span class="px-2 py-0.5 rounded-md bg-cyan-500/15 text-cyan-300 border border-cyan-500/30 text-[11px] font-semibold">Премия</span>',
+            penalty: '<span class="px-2 py-0.5 rounded-md bg-rose-500/15 text-rose-300 border border-rose-500/30 text-[11px] font-semibold">Штраф / вычет</span>'
+          };
+          opsTbody.innerHTML = periodOps.map(op => `
+            <tr class="hover:bg-slate-800/30 transition">
+              <td class="py-3 px-4 text-xs text-slate-400 whitespace-nowrap">${op.date ? op.date.split('-').reverse().join('.') : fmtDateOnly(op.timestamp)}</td>
+              <td class="py-3 px-3 font-semibold text-white whitespace-nowrap">${escapeHtml(op.adminName)}</td>
+              <td class="py-3 px-3 whitespace-nowrap">${opBadges[op.type] || op.type}</td>
+              <td class="py-3 px-3 text-xs text-slate-300">${escapeHtml(op.note || '—')}</td>
+              <td class="py-3 px-3 text-right font-bold whitespace-nowrap ${op.type === 'penalty' ? 'text-rose-400' : op.type === 'bonus' ? 'text-cyan-300' : 'text-emerald-400'}">
+                ${op.type === 'penalty' ? '−' : op.type === 'bonus' ? '+' : ''}${fmtMoney(op.amount)}
+              </td>
+              <td class="py-3 px-4 text-right whitespace-nowrap">
+                <button data-del-payop="${op.id}" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-rose-500/20 text-slate-400 hover:text-rose-300 text-[11px] font-semibold transition">Удалить</button>
+              </td>
+            </tr>`).join('');
+        }
+      }
+
+      function openEditAdminRateModal(adminName) {
+        if (!isOwner()) return;
+        const adm = (state.settings.admins || []).find(a => a.name === adminName);
+        if (!adm) {
+          showToast('Этот сотрудник уже удалён из списка активных админов', 'info');
+          return;
+        }
+        openModal(`Ставка за смену — ${adm.name}`, `
+          <form id="form-edit-rate" class="flex flex-col gap-3.5">
+            <div>
+              <label class="block text-xs text-slate-400 mb-1">Фиксированная ставка за 1 смену (с)</label>
+              <input id="er-rate" type="number" step="any" min="0" value="${Number(adm.shiftRate) || 0}" required class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-base font-bold text-white focus:outline-none focus:border-emerald-500" />
+            </div>
+            <div class="flex justify-end gap-2 pt-1">
+              <button type="button" id="er-cancel" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold">Отмена</button>
+              <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-bold">Сохранить ставку</button>
+            </div>
+          </form>
+        `);
+        const inp = document.getElementById('er-rate');
+        setTimeout(() => { inp.focus(); inp.select(); }, 30);
+        document.getElementById('er-cancel').addEventListener('click', closeModal);
+        document.getElementById('form-edit-rate').addEventListener('submit', e => {
+          e.preventDefault();
+          adm.shiftRate = roundMoney(Math.max(0, parseFloat(inp.value) || 0));
+          saveState();
+          closeModal();
+          renderAll();
+          showToast(`Ставка ${adm.name}: ${fmtMoney(adm.shiftRate)} / смена`, 'success');
+        });
+      }
+
+      function openPayrollOpModal(defaultType = 'payout', preselectAdmin = '', prefillAmount = '') {
+        if (!isOwner()) return;
+        const staff = getAllStaffNames();
+        if (staff.length === 0) {
+          showToast('Сначала добавьте сотрудников в Настройках', 'error');
+          return;
+        }
+        const selected = preselectAdmin && staff.includes(preselectAdmin) ? preselectAdmin : staff[0];
+        const todayYmd = toLocalYMD(new Date());
+        const isPayout = defaultType === 'payout';
+
+        openModal(isPayout ? 'Выдать ЗП / аванс' : 'Премия или штраф сотруднику', `
+          <form id="form-pay-op" class="flex flex-col gap-3.5 text-xs">
+            <div>
+              <label class="block text-slate-400 mb-1">Сотрудник</label>
+              <select id="po-admin" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-emerald-500">
+                ${staff.map(n => `<option value="${escapeHtml(n)}" ${n === selected ? 'selected' : ''}>${escapeHtml(n)}</option>`).join('')}
+              </select>
+            </div>
+            ${!isPayout ? `
+            <div>
+              <label class="block text-slate-400 mb-1">Тип операции</label>
+              <select id="po-type" class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-amber-500">
+                <option value="bonus">Премия (+ к зарплате)</option>
+                <option value="penalty">Штраф / вычет (− из зарплаты)</option>
+              </select>
+            </div>` : '<input type="hidden" id="po-type" value="payout" />'}
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-slate-400 mb-1">Сумма (с)</label>
+                <input id="po-amount" type="number" step="any" min="0.01" value="${prefillAmount !== '' && Number(prefillAmount) > 0 ? prefillAmount : ''}" placeholder="0" required class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm font-bold text-white focus:outline-none focus:border-emerald-500" />
+              </div>
+              <div>
+                <label class="block text-slate-400 mb-1">Дата</label>
+                <input id="po-date" type="date" value="${todayYmd}" required class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-cyan-500" />
+              </div>
+            </div>
+            <div>
+              <label class="block text-slate-400 mb-1">Комментарий</label>
+              <input id="po-note" type="text" placeholder="${isPayout ? 'Например: аванс на карту / расчёт за 1–15' : 'Например: за доп. помощь / опоздание'}" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-cyan-500" />
+            </div>
+            <div class="flex justify-end gap-2 pt-2 border-t border-slate-800">
+              <button type="button" id="po-cancel" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold">Отмена</button>
+              <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold">Сохранить</button>
+            </div>
+          </form>
+        `);
+
+        const amtInp = document.getElementById('po-amount');
+        setTimeout(() => { amtInp.focus(); amtInp.select(); }, 30);
+        document.getElementById('po-cancel').addEventListener('click', closeModal);
+        document.getElementById('form-pay-op').addEventListener('submit', e => {
+          e.preventDefault();
+          const adminName = document.getElementById('po-admin').value;
+          const type = document.getElementById('po-type').value;
+          const amount = roundMoney(parseFloat(amtInp.value) || 0);
+          const date = document.getElementById('po-date').value || todayYmd;
+          const note = document.getElementById('po-note').value.trim();
+          if (!adminName || amount <= 0) return;
+
+          if (!Array.isArray(state.payrollOps)) state.payrollOps = [];
+          state.payrollOps.unshift({
+            id: 'pay_' + Date.now(),
+            type,
+            adminName,
+            amount,
+            date,
+            timestamp: new Date().toISOString(),
+            note,
+            actor: ui.currentUser.name
+          });
+          saveState();
+          closeModal();
+          renderAll();
+          showToast(type === 'payout' ? `Выплата ${adminName}: ${fmtMoney(amount)}` : `Запись по ЗП для ${adminName} добавлена`, 'success');
+        });
+      }
+
       // ---------- SETTINGS ----------
       function renderSettings() {
         const s = state.settings;
@@ -1946,12 +2356,16 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
           list.innerHTML = `<div class="text-xs text-slate-500">Админов пока нет — добавьте ниже.</div>`;
         } else {
           list.innerHTML = s.admins.map(a => `
-            <div class="flex items-center justify-between bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs">
-              <div>
+            <div class="flex items-center justify-between gap-2 bg-slate-950 border border-slate-800 rounded-xl px-3 py-2 text-xs">
+              <div class="flex flex-wrap items-center gap-1.5">
                 <span class="font-semibold text-white">${escapeHtml(a.name)}</span>
-                <span class="ml-2 px-2 py-0.5 rounded bg-slate-800 text-cyan-300 font-mono">ПИН: ${escapeHtml(a.pin)}</span>
+                <span class="px-2 py-0.5 rounded bg-slate-800 text-cyan-300 font-mono">ПИН: ${escapeHtml(a.pin)}</span>
+                <span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 font-semibold">${fmtMoney(Number(a.shiftRate) || 0)}/смена</span>
               </div>
-              <button data-del-admin="${a.id}" class="text-rose-400 hover:text-rose-300 font-semibold">Удалить</button>
+              <div class="flex items-center gap-2 shrink-0">
+                <button data-edit-admin-rate="${a.id}" class="text-amber-300 hover:text-amber-200 font-semibold">Ставка</button>
+                <button data-del-admin="${a.id}" class="text-rose-400 hover:text-rose-300 font-semibold">Удалить</button>
+              </div>
             </div>`).join('');
         }
       }
@@ -2003,9 +2417,9 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
           soldItems.push({ id: p.id, name: p.name, qty, sellPrice: p.sellPrice, buyPrice: p.buyPrice });
         }
 
-        const discountVal = Math.round(subtotal * (ui.discountPct / 100));
-        const total = Math.max(0, subtotal - discountVal);
-        const profit = total - costTotal;
+        const discountVal = roundMoney(subtotal * (ui.discountPct / 100));
+        const total = roundMoney(Math.max(0, subtotal - discountVal));
+        const profit = roundMoney(total - costTotal);
 
         soldItems.forEach(item => {
           const p = getProduct(item.id);
@@ -2159,33 +2573,33 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
             <div class="grid grid-cols-2 gap-2.5">
               <div>
                 <label class="block text-[11px] text-slate-400 mb-1">🎮 Выручка GameClass (с)</label>
-                <input id="ez-club" type="number" min="0" value="${Number(z.clubTotal) || 0}" required class="ez-inp w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm font-bold text-white focus:outline-none focus:border-cyan-500" />
+                <input id="ez-club" type="number" step="any" min="0" value="${Number(z.clubTotal) || 0}" required class="ez-inp w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm font-bold text-white focus:outline-none focus:border-cyan-500" />
               </div>
               <div>
                 <label class="block text-[11px] text-slate-400 mb-1">🥤 Выручка бара (с)</label>
-                <input id="ez-bar" type="number" min="0" value="${Number(z.revenue) || 0}" required class="ez-inp w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm font-bold text-white focus:outline-none focus:border-cyan-500" />
+                <input id="ez-bar" type="number" step="any" min="0" value="${Number(z.revenue) || 0}" required class="ez-inp w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm font-bold text-white focus:outline-none focus:border-cyan-500" />
               </div>
             </div>
 
             <div class="grid grid-cols-3 gap-2">
               <div>
                 <label class="block text-[11px] text-slate-400 mb-1">💵 Купюры (с)</label>
-                <input id="ez-cash" type="number" min="0" value="${Number(z.actualCash) || 0}" required class="ez-inp w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm font-bold text-white focus:outline-none focus:border-emerald-500" />
+                <input id="ez-cash" type="number" step="any" min="0" value="${Number(z.actualCash) || 0}" required class="ez-inp w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm font-bold text-white focus:outline-none focus:border-emerald-500" />
               </div>
               <div>
                 <label class="block text-[11px] text-slate-400 mb-1">💳 Карта / QR (с)</label>
-                <input id="ez-beznal" type="number" min="0" value="${Number(z.actualBeznal) || 0}" required class="ez-inp w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm font-bold text-white focus:outline-none focus:border-cyan-500" />
+                <input id="ez-beznal" type="number" step="any" min="0" value="${Number(z.actualBeznal) || 0}" required class="ez-inp w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm font-bold text-white focus:outline-none focus:border-cyan-500" />
               </div>
               <div>
                 <label class="block text-[11px] text-slate-400 mb-1">🪙 Монеты (с)</label>
-                <input id="ez-coins" type="number" min="0" value="${Number(z.coinsNext) || 0}" required class="ez-inp w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm font-bold text-white focus:outline-none focus:border-amber-500" />
+                <input id="ez-coins" type="number" step="any" min="0" value="${Number(z.coinsNext) || 0}" required class="ez-inp w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm font-bold text-white focus:outline-none focus:border-amber-500" />
               </div>
             </div>
 
             <div class="grid grid-cols-3 gap-2">
               <div class="col-span-1">
                 <label class="block text-[11px] text-slate-400 mb-1">💸 Расходы (с)</label>
-                <input id="ez-expense" type="number" min="0" value="${Number(z.clubExpense) || 0}" required class="ez-inp w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm font-bold text-white focus:outline-none focus:border-rose-500" />
+                <input id="ez-expense" type="number" step="any" min="0" value="${Number(z.clubExpense) || 0}" required class="ez-inp w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm font-bold text-white focus:outline-none focus:border-rose-500" />
               </div>
               <div class="col-span-2">
                 <label class="block text-[11px] text-slate-400 mb-1">Комментарий к расходам</label>
@@ -2238,9 +2652,9 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
           const coins = parseFloat(document.getElementById('ez-coins').value) || 0;
           const exp = parseFloat(document.getElementById('ez-expense').value) || 0;
 
-          const expected = club + bar - exp;
-          const actual = cash + beznal + coins;
-          const diff = actual - expected;
+          const expected = roundMoney(club + bar - exp);
+          const actual = roundMoney(cash + beznal + coins);
+          const diff = roundMoney(actual - expected);
 
           document.getElementById('ez-prev-expected').textContent = fmtMoney(expected);
           document.getElementById('ez-prev-actual').textContent = fmtMoney(actual);
@@ -2273,10 +2687,10 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
           z.clubExpense = exp;
           z.expenseNote = expNote;
           z.note = note;
-          z.actualTotal = cash + beznal + coins;
-          z.expectedCash = club + bar - exp;
-          z.cashDiff = z.actualTotal - z.expectedCash;
-          z.grandTotal = club + bar;
+          z.actualTotal = roundMoney(cash + beznal + coins);
+          z.expectedCash = roundMoney(club + bar - exp);
+          z.cashDiff = roundMoney(z.actualTotal - z.expectedCash);
+          z.grandTotal = roundMoney(club + bar);
           z.editedAt = new Date().toISOString();
           z.editedBy = ui.currentUser.name;
 
@@ -2318,9 +2732,9 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
         const note = document.getElementById('rev-note').value.trim();
 
         const startCoins = Number(sh.startCash) || 0;
-        const actualTotal = actualCash + actualBeznal + coinsNext;
-        const expectedCash = clubTotal + revenue - clubExpense;
-        const cashDiff = actualTotal - expectedCash;
+        const actualTotal = roundMoney(actualCash + actualBeznal + coinsNext);
+        const expectedCash = roundMoney(clubTotal + revenue - clubExpense);
+        const cashDiff = roundMoney(actualTotal - expectedCash);
 
         const discrepancies = [];
         getActiveProducts().forEach(p => {
@@ -2413,7 +2827,7 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
               </div>
               <div>
                 <label class="block text-xs text-slate-400 mb-1">Цена закупа (с/шт)</label>
-                <input id="sup-price" type="number" min="0" value="${first.buyPrice}" required class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm font-bold text-white focus:outline-none focus:border-emerald-500" />
+                <input id="sup-price" type="number" step="any" min="0" value="${first.buyPrice}" required class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm font-bold text-white focus:outline-none focus:border-emerald-500" />
               </div>
             </div>
             <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between">
@@ -2472,7 +2886,7 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
             buyPrice,
             note,
             summary: `${p.name} +${qty} шт на склад` + (note ? ` (${note})` : ''),
-            total: Math.round(qty * buyPrice)
+            total: roundMoney(qty * buyPrice)
           });
           saveState();
           closeModal();
@@ -2603,7 +3017,7 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
           if (src === 'warehouse') p.warehouseQty -= qty;
           else p.shopQty -= qty;
 
-          const cost = Math.round(qty * p.buyPrice);
+          const cost = roundMoney(qty * p.buyPrice);
           const summary = `${p.name} −${qty} шт (${src === 'warehouse' ? 'Склад' : 'Магазин'}, ${reason})`;
           state.logs.unshift({
             id: 'log_' + Date.now(),
@@ -2653,11 +3067,11 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
             <div class="grid grid-cols-2 gap-2.5">
               <div>
                 <label class="block text-xs text-slate-400 mb-1">Цена закупа (с)</label>
-                <input id="pr-buy" type="number" min="0" value="${p ? p.buyPrice : 60}" required class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-cyan-500" />
+                <input id="pr-buy" type="number" step="any" min="0" value="${p ? p.buyPrice : 60}" required class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-cyan-500" />
               </div>
               <div>
                 <label class="block text-xs text-slate-400 mb-1">Цена продажи (с)</label>
-                <input id="pr-sell" type="number" min="0" value="${p ? p.sellPrice : 110}" required class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-cyan-500" />
+                <input id="pr-sell" type="number" step="any" min="0" value="${p ? p.sellPrice : 110}" required class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-cyan-500" />
               </div>
             </div>
             ${!p ? `
@@ -2732,7 +3146,7 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
                 buyPrice,
                 note: 'Новый товар',
                 summary: `${name} (новый товар: Склад +${warehouseQty} шт, Витрина +${shopQty} шт)`,
-                total: Math.round((warehouseQty + shopQty) * buyPrice)
+                total: roundMoney((warehouseQty + shopQty) * buyPrice)
               });
             }
             showToast(`Товар «${name}» добавлен`, 'success');
@@ -2766,7 +3180,7 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
             const qty = parseInt(m[2], 10) || 0;
             const note = (m[3] || '').trim();
             const p = state.products.find(x => x.name === pName) || null;
-            const buyPrice = qty > 0 && l.total ? Math.round(l.total / qty) : (p ? p.buyPrice : 0);
+            const buyPrice = qty > 0 && l.total ? roundMoney(l.total / qty) : (p ? p.buyPrice : 0);
             return { product: p, productId: p ? p.id : null, productName: pName, qty, shopQtyAdded: 0, isNewProduct: false, buyPrice, note };
           }
         }
@@ -2887,13 +3301,13 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
               </div>` : `
               <div>
                 <label class="block text-[11px] text-slate-400 mb-1">Цена закупа (с/шт)</label>
-                <input id="esl-price" type="number" min="0" value="${meta.buyPrice}" required class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm font-bold text-white focus:outline-none focus:border-emerald-500" />
+                <input id="esl-price" type="number" step="any" min="0" value="${meta.buyPrice}" required class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm font-bold text-white focus:outline-none focus:border-emerald-500" />
               </div>`}
             </div>
             ${isNewProd ? `
             <div>
               <label class="block text-[11px] text-slate-400 mb-1">Цена закупа (с/шт)</label>
-              <input id="esl-price" type="number" min="0" value="${meta.buyPrice}" required class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm font-bold text-white focus:outline-none focus:border-emerald-500" />
+              <input id="esl-price" type="number" step="any" min="0" value="${meta.buyPrice}" required class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm font-bold text-white focus:outline-none focus:border-emerald-500" />
             </div>` : `
             <div>
               <label class="block text-[11px] text-slate-400 mb-1">Поставщик / комментарий</label>
@@ -2927,7 +3341,7 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
             const newPrice = parseFloat(priceInp.value) || 0;
             const newShopQty = shopQtyInp ? Math.max(0, parseInt(shopQtyInp.value, 10) || 0) : 0;
             const shopDelta = shopQtyInp ? (newShopQty - meta.shopQtyAdded) : 0;
-            const sum = Math.round((newQty + newShopQty) * newPrice);
+            const sum = roundMoney((newQty + newShopQty) * newPrice);
             let stockLine = '';
             if (p) {
               const nextWh = Math.max(0, p.warehouseQty + delta);
@@ -2980,7 +3394,7 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
             if (shopQtyInp) log.shopQtyAdded = newShopQty;
             log.buyPrice = newPrice;
             log.note = newNote;
-            log.total = Math.round((newQty + newShopQty) * newPrice);
+            log.total = roundMoney((newQty + newShopQty) * newPrice);
             log.summary = isNewProd
               ? `${meta.productName} (новый товар: Склад +${newQty} шт, Витрина +${newShopQty} шт)`
               : `${meta.productName} +${newQty} шт на склад` + (newNote ? ` (${newNote})` : '');
@@ -3132,7 +3546,7 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
       document.querySelectorAll('.nav-tab').forEach(btn => {
         btn.addEventListener('click', () => {
           const tab = btn.dataset.tab;
-          if ((tab === 'reports' || tab === 'settings') && !isOwner()) {
+          if ((tab === 'reports' || tab === 'settings' || tab === 'payroll') && !isOwner()) {
             showToast('Доступно только Владельцу', 'error');
             return;
           }
@@ -3293,6 +3707,43 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
         );
       });
 
+
+      // Payroll events
+      document.getElementById('payroll-presets').addEventListener('click', e => {
+        const btn = e.target.closest('.pay-preset-btn');
+        if (!btn) return;
+        applyPayrollPreset(btn.dataset.paypreset);
+        renderPayroll();
+      });
+      document.getElementById('pay-date-from').addEventListener('change', e => {
+        ui.payrollPreset = 'custom';
+        ui.payrollFrom = e.target.value;
+        renderPayroll();
+      });
+      document.getElementById('pay-date-to').addEventListener('change', e => {
+        ui.payrollPreset = 'custom';
+        ui.payrollTo = e.target.value;
+        renderPayroll();
+      });
+      document.getElementById('btn-pay-payout').addEventListener('click', () => openPayrollOpModal('payout'));
+      document.getElementById('btn-pay-adjust').addEventListener('click', () => openPayrollOpModal('bonus'));
+      document.getElementById('payroll-staff-body').addEventListener('click', e => {
+        const payBtn = e.target.closest('[data-pay-admin]');
+        if (payBtn) { openPayrollOpModal('payout', payBtn.dataset.payAdmin, payBtn.dataset.payDue || ''); return; }
+        const rateBtn = e.target.closest('[data-rate-admin]');
+        if (rateBtn) openEditAdminRateModal(rateBtn.dataset.rateAdmin);
+      });
+      document.getElementById('payroll-ops-body').addEventListener('click', e => {
+        const delBtn = e.target.closest('[data-del-payop]');
+        if (!delBtn) return;
+        openConfirmModal('Удалить запись по зарплате?', 'Запись о выплате/корректировке будет удалена и баланс пересчитается.', 'Удалить', () => {
+          state.payrollOps = (state.payrollOps || []).filter(o => o.id !== delBtn.dataset.delPayop);
+          saveState();
+          renderAll();
+          showToast('Запись удалена', 'info');
+        });
+      });
+
       // Settings events
       document.getElementById('btn-save-general').addEventListener('click', () => {
         const clubName = document.getElementById('set-club-name').value.trim() || 'CyberBar';
@@ -3321,15 +3772,23 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
           showToast('Этот ПИН-код уже занят', 'error');
           return;
         }
-        state.settings.admins.push({ id: 'adm_' + Date.now(), name, pin });
+        const shiftRate = Math.max(0, parseFloat(document.getElementById('new-admin-rate').value) || 0);
+        state.settings.admins.push({ id: 'adm_' + Date.now(), name, pin, shiftRate });
         document.getElementById('new-admin-name').value = '';
         document.getElementById('new-admin-pin').value = '';
+        document.getElementById('new-admin-rate').value = '';
         saveState();
         renderSettings();
         showToast(`Админ «${name}» добавлен`, 'success');
       });
 
       document.getElementById('admins-list').addEventListener('click', e => {
+        const rateBtn = e.target.closest('[data-edit-admin-rate]');
+        if (rateBtn) {
+          const adm = state.settings.admins.find(a => a.id === rateBtn.dataset.editAdminRate);
+          if (adm) openEditAdminRateModal(adm.name);
+          return;
+        }
         const btn = e.target.closest('[data-del-admin]');
         if (!btn) return;
         state.settings.admins = state.settings.admins.filter(a => a.id !== btn.dataset.delAdmin);

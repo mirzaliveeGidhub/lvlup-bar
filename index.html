@@ -131,7 +131,7 @@
         </div>
         <div class="leading-tight">
           <div class="font-extrabold text-sm sm:text-base tracking-tight text-white flex items-center gap-1.5">
-            <span id="header-club-name">CyberBar</span> <span class="text-cyan-400">POS</span> <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">v2.18</span>
+            <span id="header-club-name">CyberBar</span> <span class="text-cyan-400">POS</span> <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">v2.19</span>
           </div>
           <div class="flex items-center gap-1.5 text-[11px] text-slate-400">
             <span id="cloud-status-dot" class="w-1.5 h-1.5 rounded-full bg-slate-500"></span>
@@ -2001,10 +2001,13 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
                   ${isOwner() ? `<button type="button" id="btn-edit-active-coins" class="px-2 py-0.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/30 border border-amber-500/30 text-amber-300 text-[11px] font-semibold transition">Изменить монеты</button>` : ''}
                 </div>
               </div>
-              <button id="btn-start-revision" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-bold text-xs sm:text-sm transition inline-flex items-center gap-2 self-start md:self-auto">
-                <i data-lucide="clipboard-check" class="w-4 h-4"></i>
-                <span>Сдать смену и провести ревизию</span>
-              </button>
+              <div class="flex flex-wrap items-center gap-2 self-start md:self-auto">
+                ${isOwner() ? `<button type="button" id="btn-cancel-active-shift" class="px-3 py-2.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-400 font-bold text-xs transition inline-flex items-center gap-1.5" title="Отменить ошибочно открытую смену без Z-отчёта"><i data-lucide="x-circle" class="w-4 h-4"></i><span>Отменить смену</span></button>` : ''}
+                <button id="btn-start-revision" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-bold text-xs sm:text-sm transition inline-flex items-center gap-2">
+                  <i data-lucide="clipboard-check" class="w-4 h-4"></i>
+                  <span>Сдать смену и провести ревизию</span>
+                </button>
+              </div>
             </div>
             ${isOwner() ? `
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4">
@@ -2034,6 +2037,10 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
           const editActiveCoinsBtn = document.getElementById('btn-edit-active-coins');
           if (editActiveCoinsBtn) {
             editActiveCoinsBtn.addEventListener('click', () => openEditCoinsModal());
+          }
+          const cancelShiftBtn = document.getElementById('btn-cancel-active-shift');
+          if (cancelShiftBtn) {
+            cancelShiftBtn.addEventListener('click', () => openCancelShiftModal());
           }
           document.getElementById('btn-start-revision').addEventListener('click', () => {
             ui.revisionOpen = true;
@@ -3035,7 +3042,11 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
             ${z.note ? `<div class="text-slate-400">Комментарий: <span class="text-slate-200">${escapeHtml(z.note)}</span></div>` : ''}
             ${z.editedAt ? `<div class="text-[11px] text-amber-400 bg-amber-500/10 border border-amber-500/30 rounded-lg px-2.5 py-1.5">Скорректирован: ${fmtTime(z.editedAt)} (${escapeHtml(z.editedBy || 'Владелец')})</div>` : ''}
             ${isOwner() ? `
-            <div class="flex justify-end gap-2 pt-2 border-t border-slate-800">
+            <div class="flex flex-wrap justify-between items-center gap-2 pt-2 border-t border-slate-800">
+              <button type="button" id="btn-delete-z-modal" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-400 font-bold text-xs transition">
+                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                <span>Удалить Z-отчет</span>
+              </button>
               <button type="button" id="btn-edit-z-modal" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs transition">
                 <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
                 <span>Корректировать Z-отчет</span>
@@ -3048,6 +3059,70 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
         if (editBtn) {
           editBtn.addEventListener('click', () => openEditZReportModal(z.id));
         }
+        const delBtn = document.getElementById('btn-delete-z-modal');
+        if (delBtn) {
+          delBtn.addEventListener('click', () => openDeleteZReportModal(z.id));
+        }
+      }
+
+      function openCancelShiftModal() {
+        if (!isOwner() || !state.activeShift) return;
+        const sh = state.activeShift;
+        const sales = getCurrentShiftSales();
+        openModal('Отменить ошибочно открытую смену?', `
+          <div class="flex flex-col gap-3 text-xs">
+            <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 flex flex-col gap-1">
+              <div><span class="text-slate-400">Сотрудник:</span> <strong class="text-white">${escapeHtml(sh.openedBy)}</strong></div>
+              <div><span class="text-slate-400">Открыта:</span> <strong class="text-white">${fmtTime(sh.openedAt)}</strong></div>
+              <div><span class="text-slate-400">Пробито чеков:</span> <strong class="${sales.length > 0 ? 'text-amber-400' : 'text-emerald-400'}">${sales.length}</strong></div>
+            </div>
+            ${sales.length > 0
+              ? `<div class="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300">Внимание: в этой смене уже есть ${sales.length} продаж(и) по бару. Отмена удалит саму смену без Z-отчёта, но уже пробитые чеки останутся в журнале продаж.</div>`
+              : `<div class="text-slate-400">Смена будет полностью отменена без создания Z-отчёта, без отправки в Telegram и без начисления в зарплату.</div>`}
+            <div class="flex justify-end gap-2 pt-2 border-t border-slate-800">
+              <button type="button" id="cs-no" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold">Назад</button>
+              <button type="button" id="cs-yes" class="px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-bold">Да, отменить смену</button>
+            </div>
+          </div>
+        `);
+        document.getElementById('cs-no').addEventListener('click', closeModal);
+        document.getElementById('cs-yes').addEventListener('click', () => {
+          state.activeShift = null;
+          ui.revisionOpen = false;
+          ui.cart = {};
+          saveState();
+          closeModal();
+          renderAll();
+          showToast('Ошибочная смена отменена (без Z-отчёта)', 'info');
+        });
+      }
+
+      function openDeleteZReportModal(zId) {
+        if (!isOwner()) return;
+        const z = state.shifts.find(x => x.id === zId);
+        if (!z) return;
+        openModal('Удалить ошибочный Z-отчет?', `
+          <div class="flex flex-col gap-3 text-xs">
+            <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 flex flex-col gap-1">
+              <div><span class="text-slate-400">Дата отчета:</span> <strong class="text-white">${fmtShiftReportDate(z)}</strong> (${fmtTime(z.openedAt)} → ${fmtTime(z.closedAt)})</div>
+              <div><span class="text-slate-400">Сотрудник:</span> <strong class="text-white">${escapeHtml(z.adminName)}</strong></div>
+              <div><span class="text-slate-400">Итого (Клуб + Бар):</span> <strong class="text-emerald-400">${fmtMoney((z.clubTotal || 0) + (z.revenue || 0))}</strong></div>
+            </div>
+            <div class="text-slate-400">Z-отчет будет удалён из истории смен и больше не будет учитываться в подсчёте зарплаты.</div>
+            <div class="flex justify-end gap-2 pt-2 border-t border-slate-800">
+              <button type="button" id="dz-no" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold">Отмена</button>
+              <button type="button" id="dz-yes" class="px-4 py-2 rounded-xl bg-rose-500 hover:bg-rose-400 text-white font-bold">Удалить навсегда</button>
+            </div>
+          </div>
+        `);
+        document.getElementById('dz-no').addEventListener('click', () => openZReportModal(z.id));
+        document.getElementById('dz-yes').addEventListener('click', () => {
+          state.shifts = state.shifts.filter(x => x.id !== z.id);
+          saveState();
+          closeModal();
+          renderAll();
+          showToast('Ошибочный Z-отчет удален', 'info');
+        });
       }
 
       function openEditZReportModal(zId) {

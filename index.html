@@ -131,7 +131,7 @@
         </div>
         <div class="leading-tight">
           <div class="font-extrabold text-sm sm:text-base tracking-tight text-white flex items-center gap-1.5">
-            <span id="header-club-name">CyberBar</span> <span class="text-cyan-400">POS</span> <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">v2.17</span>
+            <span id="header-club-name">CyberBar</span> <span class="text-cyan-400">POS</span> <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">v2.18</span>
           </div>
           <div class="flex items-center gap-1.5 text-[11px] text-slate-400">
             <span id="cloud-status-dot" class="w-1.5 h-1.5 rounded-full bg-slate-500"></span>
@@ -428,11 +428,11 @@
         <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5 flex flex-col gap-3">
           <div class="text-xs font-bold text-white flex items-center gap-1.5">
             <i data-lucide="monitor" class="w-4 h-4 text-cyan-400"></i>
-            <span>Завершение смены GameClass (компьютеры) и сверка</span>
+            <span id="rev-soft-heading">Завершение смены GameClass (компьютеры) и сверка</span>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
             <div>
-              <label for="rev-gameclass-total" class="block text-[11px] text-slate-400 mb-1">🎮 Выручка GameClass (с)</label>
+              <label id="rev-soft-label" for="rev-gameclass-total" class="block text-[11px] text-slate-400 mb-1">🎮 Выручка GameClass (с)</label>
               <input id="rev-gameclass-total" type="number" step="any" min="0" placeholder="0" class="rev-calc-inp w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm font-bold text-white focus:outline-none focus:border-cyan-500" />
             </div>
             <div class="owner-only">
@@ -958,6 +958,10 @@
 
       function getSupabaseRowId(clubId = activeClubId) {
         return clubId === 'main' ? 'main' : clubId;
+      }
+
+      function getClubSoftName(clubId = activeClubId) {
+        return clubId === 'bootcamp' ? 'iCafe' : 'GameClass';
       }
 
       function loadSharedCloudCreds() {
@@ -1596,6 +1600,11 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
 
       function renderHeader() {
         document.getElementById('header-club-name').textContent = state.settings.clubName || 'CyberBar';
+        const softName = getClubSoftName();
+        const shHead = document.getElementById('rev-soft-heading');
+        if (shHead) shHead.textContent = `Завершение смены ${softName} (компьютеры) и сверка`;
+        const shLbl = document.getElementById('rev-soft-label');
+        if (shLbl) shLbl.textContent = `🎮 Выручка ${softName} (с)`;
         document.querySelectorAll('.club-sw-btn').forEach(btn => {
           const active = btn.dataset.switchClub === activeClubId;
           btn.className = 'club-sw-btn px-2 sm:px-2.5 py-1 rounded-lg text-[11px] font-bold transition ' + (
@@ -2146,7 +2155,7 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
         document.getElementById('rev-actual-total-label').textContent = fmtMoney(actualTotal);
         document.getElementById('rev-bar-auto').textContent = fmtMoney(barRevenue);
         document.getElementById('rev-expected-cash').textContent = fmtMoney(expectedTotal);
-        document.getElementById('rev-cash-formula').textContent = `ПК ${fmtMoney(gameclassTotal)} + Бар ${fmtMoney(barRevenue)}${expense > 0 ? ' − Расх ' + fmtMoney(expense) : ''}`;
+        document.getElementById('rev-cash-formula').textContent = `${getClubSoftName()} ${fmtMoney(gameclassTotal)} + Бар ${fmtMoney(barRevenue)}${expense > 0 ? ' − Расх ' + fmtMoney(expense) : ''}`;
 
         const cEl = document.getElementById('rev-cash-diff');
         cEl.textContent = cashDiff === 0 ? '0 с (Сходится)' : `${cashDiff > 0 ? '+' : ''}${fmtMoney(cashDiff)}`;
@@ -2274,7 +2283,7 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
           `🕒 Смена: ${fmtTime(z.openedAt)} → ${fmtTime(z.closedAt)}\n` +
           `👤 Админ: ${escapeHtml(z.adminName)}${(Number(z.shiftsCount) || 1) !== 1 ? ' (' + Number(z.shiftsCount) + ' смены)' : ''}\n` +
           (isEdited && z.editedBy ? `🔧 Скорректировал: ${escapeHtml(z.editedBy)}\n` : '') +
-          `\n<b>🎮 ЗАВЕРШЕНИЕ СМЕНЫ GAMECLASS: ${fmtMoney(clubTotal)}</b>\n` +
+          `\n<b>🎮 ЗАВЕРШЕНИЕ СМЕНЫ ${getClubSoftName().toUpperCase()}: ${fmtMoney(clubTotal)}</b>\n` +
           `<b>🏦 ОБЩАЯ КАССА (ФАКТ, с монетами): ${fmtMoney(actualTotal)}</b>\n` +
           `💵 Купюры к сдаче: <b>${fmtMoney(actualCash)}</b>\n` +
           `💳 Карта / QR: ${fmtMoney(actualBeznal)}\n` +
@@ -3080,7 +3089,7 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
 
             <div class="grid grid-cols-2 gap-2.5">
               <div>
-                <label class="block text-[11px] text-slate-400 mb-1">🎮 Выручка GameClass (с)</label>
+                <label class="block text-[11px] text-slate-400 mb-1">🎮 Выручка ${getClubSoftName()} (с)</label>
                 <input id="ez-club" type="number" step="any" min="0" value="${Number(z.clubTotal) || 0}" required class="ez-inp w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm font-bold text-white focus:outline-none focus:border-cyan-500" />
               </div>
               <div>
@@ -3283,7 +3292,7 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
             </div>
             <div class="grid grid-cols-2 gap-2 bg-slate-950 p-3 rounded-xl border border-slate-800">
               <div><span class="text-slate-400">Сотрудник:</span><div class="text-white font-semibold">${escapeHtml(sh.openedBy)} (${parseFloat(document.getElementById('rev-shifts-count')?.value) || 1} см.)</div></div>
-              <div><span class="text-slate-400">GameClass (ПК):</span><div class="text-cyan-300 font-bold text-sm">${fmtMoney(clubTotal)}</div></div>
+              <div><span class="text-slate-400">${getClubSoftName()} (ПК):</span><div class="text-cyan-300 font-bold text-sm">${fmtMoney(clubTotal)}</div></div>
               ${isOwner() ? `
               <div><span class="text-slate-400">Бар (${sales.length} чек.):</span><div class="text-emerald-400 font-bold text-sm">${fmtMoney(revenue)}</div></div>
               <div><span class="text-slate-400">Прибыль бара:</span><div class="text-cyan-300 font-bold text-sm">${fmtMoney(profit)}</div></div>` : ''}

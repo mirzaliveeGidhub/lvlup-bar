@@ -131,7 +131,7 @@
         </div>
         <div class="leading-tight">
           <div class="font-extrabold text-sm sm:text-base tracking-tight text-white flex items-center gap-1.5">
-            <span id="header-club-name">CyberBar</span> <span class="text-cyan-400">POS</span> <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">v2.10</span>
+            <span id="header-club-name">CyberBar</span> <span class="text-cyan-400">POS</span> <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">v2.11</span>
           </div>
           <div class="flex items-center gap-1.5 text-[11px] text-slate-400">
             <span id="cloud-status-dot" class="w-1.5 h-1.5 rounded-full bg-slate-500"></span>
@@ -1656,17 +1656,30 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
                 <h2 class="text-lg font-extrabold text-white">Откройте смену перед началом работы</h2>
                 <p class="text-xs text-slate-400 mt-1">Укажите сумму размена в кассе — система привяжет все продажи к текущему сотруднику (${escapeHtml(ui.currentUser.name)}) и сверит кассу при закрытии.</p>
               </div>
-              <form id="form-open-shift" class="flex items-end gap-2 shrink-0">
+              <form id="form-open-shift" class="flex flex-wrap items-end gap-2 shrink-0">
                 <div>
-                  <label class="block text-[11px] text-slate-400 mb-1">🪙 Монеты с прошл. смены${isOwner() ? '' : ' 🔒'}</label>
+                  <label class="block text-[11px] text-slate-400 mb-1">🪙 Монеты в кассе${isOwner() ? '' : ' 🔒'}</label>
                   <input id="open-shift-cash" type="number" step="any" min="0" value="${Number(state.lastCoins) || 0}" ${isOwner() ? '' : 'readonly disabled'} required class="w-40 px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm font-bold text-white ${isOwner() ? 'focus:outline-none focus:border-emerald-500' : 'opacity-75 cursor-not-allowed'}" />
                 </div>
+                ${isOwner() ? `<button type="button" id="btn-save-last-coins" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs sm:text-sm transition" title="Исправить остаток монет без открытия смены">Сохранить монеты</button>` : ''}
                 <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition">Открыть смену</button>
               </form>
             </div>`;
+          const saveCoinsBtn = document.getElementById('btn-save-last-coins');
+          if (saveCoinsBtn) {
+            saveCoinsBtn.addEventListener('click', () => {
+              if (!isOwner()) return;
+              const newCoins = roundMoney(Math.max(0, parseFloat(document.getElementById('open-shift-cash').value) || 0));
+              state.lastCoins = newCoins;
+              saveState();
+              renderAll();
+              showToast(`Остаток монет в кассе обновлён: ${fmtMoney(newCoins)}`, 'success');
+            });
+          }
           document.getElementById('form-open-shift').addEventListener('submit', e => {
             e.preventDefault();
-            const startCash = isOwner() ? (parseFloat(document.getElementById('open-shift-cash').value) || 0) : (Number(state.lastCoins) || 0);
+            const startCash = isOwner() ? roundMoney(Math.max(0, parseFloat(document.getElementById('open-shift-cash').value) || 0)) : (Number(state.lastCoins) || 0);
+            if (isOwner()) state.lastCoins = startCash;
             state.activeShift = {
               id: 'sh_' + Date.now(),
               openedAt: new Date().toISOString(),
@@ -1694,7 +1707,10 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
                   Смена активна
                 </div>
                 <h2 class="text-lg font-extrabold text-white">Сотрудник: ${escapeHtml(sh.openedBy)}</h2>
-                <div class="text-xs text-slate-400 mt-0.5">Открыта: ${fmtTime(sh.openedAt)} · Размен: ${fmtMoney(sh.startCash)}</div>
+                <div class="text-xs text-slate-400 mt-0.5 flex flex-wrap items-center gap-2">
+                  <span>Открыта: ${fmtTime(sh.openedAt)} · 🪙 Монеты (размен): <strong class="text-amber-400">${fmtMoney(sh.startCash)}</strong></span>
+                  ${isOwner() ? `<button type="button" id="btn-edit-active-coins" class="px-2 py-0.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/30 border border-amber-500/30 text-amber-300 text-[11px] font-semibold transition">Изменить монеты</button>` : ''}
+                </div>
               </div>
               <button id="btn-start-revision" class="px-4 py-2.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-400 hover:to-orange-400 text-slate-950 font-bold text-xs sm:text-sm transition inline-flex items-center gap-2 self-start md:self-auto">
                 <i data-lucide="clipboard-check" class="w-4 h-4"></i>
@@ -1726,6 +1742,10 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
               Пробито чеков в текущей смене: <strong class="text-white">${sales.length}</strong>
             </div>`}`;
 
+          const editActiveCoinsBtn = document.getElementById('btn-edit-active-coins');
+          if (editActiveCoinsBtn) {
+            editActiveCoinsBtn.addEventListener('click', () => openEditCoinsModal());
+          }
           document.getElementById('btn-start-revision').addEventListener('click', () => {
             ui.revisionOpen = true;
             ui.revisionCounts = {};
@@ -2531,6 +2551,45 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
         `);
         document.getElementById('m-cancel').addEventListener('click', closeModal);
         document.getElementById('m-confirm').addEventListener('click', () => { closeModal(); onConfirm(); });
+      }
+
+
+      function openEditCoinsModal() {
+        if (!isOwner()) return;
+        const currentCoins = state.activeShift ? (Number(state.activeShift.startCash) || 0) : (Number(state.lastCoins) || 0);
+        openModal('Корректировка остатка монет в кассе', `
+          <form id="form-edit-coins" class="flex flex-col gap-3.5 text-xs">
+            <p class="text-slate-400">Укажите фактический остаток монет (размена) в кассе. Значение обновится для текущей смены и перенесётся дальше.</p>
+            <div>
+              <label class="block text-slate-400 mb-1">🪙 Остаток монет (с)</label>
+              <input id="ec-coins" type="number" step="any" min="0" value="${currentCoins}" required class="w-full px-3 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-base font-bold text-white focus:outline-none focus:border-amber-500" />
+            </div>
+            <div class="flex justify-end gap-2 pt-2 border-t border-slate-800">
+              <button type="button" id="ec-cancel" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold">Отмена</button>
+              <button type="submit" class="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold">Сохранить монеты</button>
+            </div>
+          </form>
+        `);
+        const inp = document.getElementById('ec-coins');
+        setTimeout(() => { inp.focus(); inp.select(); }, 30);
+        document.getElementById('ec-cancel').addEventListener('click', closeModal);
+        document.getElementById('form-edit-coins').addEventListener('submit', e => {
+          e.preventDefault();
+          const val = roundMoney(Math.max(0, parseFloat(inp.value) || 0));
+          state.lastCoins = val;
+          if (state.activeShift) {
+            state.activeShift.startCash = val;
+          }
+          const revCoins = document.getElementById('rev-coins-next');
+          if (ui.revisionOpen && revCoins) {
+            revCoins.value = val > 0 ? String(val) : '';
+            updateRevisionTotals();
+          }
+          saveState();
+          closeModal();
+          renderAll();
+          showToast(`Остаток монет обновлён: ${fmtMoney(val)}`, 'success');
+        });
       }
 
       function openZReportModal(zId) {

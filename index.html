@@ -131,7 +131,7 @@
         </div>
         <div class="leading-tight">
           <div class="font-extrabold text-sm sm:text-base tracking-tight text-white flex items-center gap-1.5">
-            <span id="header-club-name">CyberBar</span> <span class="text-cyan-400">POS</span> <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">v2.15</span>
+            <span id="header-club-name">CyberBar</span> <span class="text-cyan-400">POS</span> <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">v2.16</span>
           </div>
           <div class="flex items-center gap-1.5 text-[11px] text-slate-400">
             <span id="cloud-status-dot" class="w-1.5 h-1.5 rounded-full bg-slate-500"></span>
@@ -1183,6 +1183,32 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
         return d.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit', year: 'numeric' });
       }
 
+      function getShiftReportYMD(z) {
+        if (z && z.reportDate && /^\d{4}-\d{2}-\d{2}$/.test(z.reportDate)) return z.reportDate;
+        return toLocalYMD((z && z.openedAt) || new Date());
+      }
+
+      function fmtShiftReportDate(z) {
+        const ymd = getShiftReportYMD(z);
+        if (/^\d{4}-\d{2}-\d{2}$/.test(ymd)) {
+          const [y, m, d] = ymd.split('-');
+          return `${d}.${m}.${y}`;
+        }
+        return fmtDateOnly(z && z.openedAt);
+      }
+
+      function toLocalDatetimeInput(iso) {
+        if (!iso) return '';
+        const d = new Date(iso);
+        if (isNaN(d.getTime())) return '';
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, '0');
+        const day = String(d.getDate()).padStart(2, '0');
+        const hh = String(d.getHours()).padStart(2, '0');
+        const mm = String(d.getMinutes()).padStart(2, '0');
+        return `${y}-${m}-${day}T${hh}:${mm}`;
+      }
+
       function escapeHtml(str) {
         return String(str)
           .replace(/&/g, '&amp;')
@@ -2008,7 +2034,7 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
             <tr class="hover:bg-slate-800/30 transition">
               <td class="py-3 px-4 whitespace-nowrap">
                 <div class="font-semibold text-white flex items-center gap-1.5">
-                  <span>${fmtDateOnly(z.openedAt)}</span>
+                  <span>${fmtShiftReportDate(z)}</span>
                   ${z.editedAt ? '<span class="px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 text-amber-300 text-[10px] font-bold">испр.</span>' : ''}
                 </div>
                 <div class="text-[10px] text-slate-400">${fmtTime(z.openedAt)} → ${fmtTime(z.closedAt)}</div>
@@ -2205,7 +2231,7 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
           : `<b>📊 Z-ОТЧЕТ СМЕНЫ — ${escapeHtml(state.settings.clubName)}</b>\n`;
 
         return header +
-          `📅 Дата отчета: <b>${fmtDateOnly(z.openedAt)}</b>\n` +
+          `📅 Дата отчета: <b>${fmtShiftReportDate(z)}</b>\n` +
           `🕒 Смена: ${fmtTime(z.openedAt)} → ${fmtTime(z.closedAt)}\n` +
           `👤 Админ: ${escapeHtml(z.adminName)}${(Number(z.shiftsCount) || 1) !== 1 ? ' (' + Number(z.shiftsCount) + ' смены)' : ''}\n` +
           (isEdited && z.editedBy ? `🔧 Скорректировал: ${escapeHtml(z.editedBy)}\n` : '') +
@@ -2402,7 +2428,7 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
 
         const periodShifts = (state.shifts || []).filter(z => {
           if (cutoffMs > 0 && new Date(z.closedAt || z.openedAt).getTime() <= cutoffMs) return false;
-          return inPayrollRange(toLocalYMD(z.openedAt));
+          return inPayrollRange(getShiftReportYMD(z));
         });
         const periodOps = state.payrollOps.filter(op => {
           if (cutoffMs > 0 && new Date(op.timestamp || op.date).getTime() <= cutoffMs) return false;
@@ -2928,8 +2954,12 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
         openModal(`Z-отчет смены (${z.adminName}${(Number(z.shiftsCount) || 1) !== 1 ? ' · ' + Number(z.shiftsCount) + ' см.' : ''})`, `
           <div class="flex flex-col gap-3 text-xs">
             <div class="grid grid-cols-2 gap-2 bg-slate-950 p-3 rounded-xl border border-slate-800">
-              <div><span class="text-slate-400">Открыта:</span><div class="text-white font-semibold">${fmtTime(z.openedAt)}</div></div>
-              <div><span class="text-slate-400">Закрыта:</span><div class="text-white font-semibold">${fmtTime(z.closedAt)}</div></div>
+              <div class="col-span-2 pb-1.5 mb-0.5 border-b border-slate-800/80 flex items-center justify-between">
+                <span class="text-slate-400">Дата отчета:</span>
+                <span class="text-white font-extrabold text-sm">${fmtShiftReportDate(z)}</span>
+              </div>
+              <div><span class="text-slate-400">Открыта (факт):</span><div class="text-white font-semibold">${fmtTime(z.openedAt)}</div></div>
+              <div><span class="text-slate-400">Закрыта (факт):</span><div class="text-white font-semibold">${fmtTime(z.closedAt)}</div></div>
               <div><span class="text-slate-400">Клуб (ПК):</span><div class="text-cyan-300 font-bold text-sm">${fmtMoney(z.clubTotal || 0)}</div></div>
               <div><span class="text-slate-400">Бар (${z.checksCount} чек.):</span><div class="text-emerald-400 font-bold text-sm">${fmtMoney(z.revenue)}</div></div>
               <div><span class="text-slate-400">Итого (Клуб + Бар):</span><div class="text-emerald-400 font-extrabold text-sm">${fmtMoney((z.clubTotal || 0) + (z.revenue || 0))}</div></div>
@@ -2977,16 +3007,31 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
 
         openModal(`Корректировка Z-отчета (${z.adminName})`, `
           <form id="form-edit-z" class="flex flex-col gap-3 text-xs">
-            <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800 flex flex-wrap justify-between items-center gap-2">
-              <span class="text-slate-400">Дата отчета: <strong class="text-white">${fmtDateOnly(z.openedAt)}</strong> (${fmtTime(z.openedAt)} → ${fmtTime(z.closedAt)})</span>
-              <div class="flex items-center gap-1.5">
-                <span class="text-slate-400">Смен (ЗП):</span>
-                <select id="ez-shifts-count" class="px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 text-xs font-bold text-white">
-                  <option value="1" ${(Number(z.shiftsCount) || 1) === 1 ? 'selected' : ''}>1 смена</option>
-                  <option value="2" ${Number(z.shiftsCount) === 2 ? 'selected' : ''}>2 смены</option>
-                  <option value="1.5" ${Number(z.shiftsCount) === 1.5 ? 'selected' : ''}>1.5 смены</option>
-                  <option value="0.5" ${Number(z.shiftsCount) === 0.5 ? 'selected' : ''}>0.5 смены</option>
-                </select>
+            <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 flex flex-col gap-2.5">
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label for="ez-report-date" class="block text-[11px] text-slate-400 mb-1">📅 Дата отчета</label>
+                  <input id="ez-report-date" type="date" value="${getShiftReportYMD(z)}" required class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs font-bold text-white focus:outline-none focus:border-cyan-500" />
+                </div>
+                <div>
+                  <label for="ez-shifts-count" class="block text-[11px] text-slate-400 mb-1">Смен (для ЗП)</label>
+                  <select id="ez-shifts-count" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs font-bold text-white focus:outline-none focus:border-cyan-500">
+                    <option value="1" ${(Number(z.shiftsCount) || 1) === 1 ? 'selected' : ''}>1 смена</option>
+                    <option value="2" ${Number(z.shiftsCount) === 2 ? 'selected' : ''}>2 смены</option>
+                    <option value="1.5" ${Number(z.shiftsCount) === 1.5 ? 'selected' : ''}>1.5 смены</option>
+                    <option value="0.5" ${Number(z.shiftsCount) === 0.5 ? 'selected' : ''}>0.5 смены</option>
+                  </select>
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-2.5 pt-2 border-t border-slate-800/80">
+                <div>
+                  <label for="ez-opened-at" class="block text-[11px] text-slate-400 mb-1">🕒 Открыта (по факту)</label>
+                  <input id="ez-opened-at" type="datetime-local" value="${toLocalDatetimeInput(z.openedAt)}" class="w-full px-2 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-[11px] text-white focus:outline-none focus:border-cyan-500" />
+                </div>
+                <div>
+                  <label for="ez-closed-at" class="block text-[11px] text-slate-400 mb-1">🕒 Закрыта (по факту)</label>
+                  <input id="ez-closed-at" type="datetime-local" value="${toLocalDatetimeInput(z.closedAt)}" class="w-full px-2 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-[11px] text-white focus:outline-none focus:border-cyan-500" />
+                </div>
               </div>
             </div>
 
@@ -3098,6 +3143,20 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
           const expNote = document.getElementById('ez-expense-note').value.trim();
           const note = document.getElementById('ez-note').value.trim();
 
+          const newReportDate = (document.getElementById('ez-report-date')?.value || '').trim();
+          if (/^\d{4}-\d{2}-\d{2}$/.test(newReportDate)) {
+            z.reportDate = newReportDate;
+          }
+          const newOpenedVal = (document.getElementById('ez-opened-at')?.value || '').trim();
+          if (newOpenedVal) {
+            const dOpen = new Date(newOpenedVal);
+            if (!isNaN(dOpen.getTime())) z.openedAt = dOpen.toISOString();
+          }
+          const newClosedVal = (document.getElementById('ez-closed-at')?.value || '').trim();
+          if (newClosedVal) {
+            const dClose = new Date(newClosedVal);
+            if (!isNaN(dClose.getTime())) z.closedAt = dClose.toISOString();
+          }
           z.shiftsCount = parseFloat(document.getElementById('ez-shifts-count')?.value) || 1;
           z.clubTotal = club;
           z.revenue = bar;

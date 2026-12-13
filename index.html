@@ -131,7 +131,7 @@
         </div>
         <div class="leading-tight">
           <div class="font-extrabold text-sm sm:text-base tracking-tight text-white flex items-center gap-1.5">
-            <span id="header-club-name">CyberBar</span> <span class="text-cyan-400">POS</span> <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">v2.19</span>
+            <span id="header-club-name">CyberBar</span> <span class="text-cyan-400">POS</span> <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">v2.21</span>
           </div>
           <div class="flex items-center gap-1.5 text-[11px] text-slate-400">
             <span id="cloud-status-dot" class="w-1.5 h-1.5 rounded-full bg-slate-500"></span>
@@ -2095,7 +2095,7 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
                 <div class="text-[10px] text-slate-400">${fmtTime(z.openedAt)} → ${fmtTime(z.closedAt)}</div>
               </td>
               <td class="py-3 px-3 font-semibold text-white">
-                <span>${escapeHtml(z.adminName)}</span>
+                <span>${escapeHtml(z.adminName)}${z.secondAdminName ? ' + ' + escapeHtml(z.secondAdminName) : ''}</span>
                 ${(Number(z.shiftsCount) || 1) !== 1 ? `<span class="ml-1.5 px-1.5 py-0.5 rounded bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 text-[10px] font-bold">×${Number(z.shiftsCount)} см.</span>` : ''}
               </td>
               <td class="py-3 px-3 text-right whitespace-nowrap">
@@ -2111,7 +2111,7 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
               <td class="py-3 px-4 text-right whitespace-nowrap">
                 <div class="inline-flex items-center gap-1">
                   <button data-view-z="${z.id}" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-cyan-300 font-semibold">Z-отчет</button>
-                  ${isOwner() ? `<button data-edit-z="${z.id}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold transition" title="Корректировать Z-отчет"><i data-lucide="pencil" class="w-3 h-3"></i><span>Изменить</span></button>` : ''}
+                  ${isOwner() ? `<button data-edit-z="${z.id}" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold transition" title="Корректировать Z-отчет"><i data-lucide="pencil" class="w-3 h-3"></i><span>Изменить</span></button><button data-del-z="${z.id}" class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 border border-rose-500/30 text-rose-400 text-xs font-bold transition" title="Удалить закрытую смену"><i data-lucide="trash-2" class="w-3 h-3"></i><span>Удалить</span></button>` : ''}
                 </div>
               </td>
             </tr>`;
@@ -2288,7 +2288,9 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
         return header +
           `📅 Дата отчета: <b>${fmtShiftReportDate(z)}</b>\n` +
           `🕒 Смена: ${fmtTime(z.openedAt)} → ${fmtTime(z.closedAt)}\n` +
-          `👤 Админ: ${escapeHtml(z.adminName)}${(Number(z.shiftsCount) || 1) !== 1 ? ' (' + Number(z.shiftsCount) + ' смены)' : ''}\n` +
+          (z.secondAdminName
+            ? `👤 Смены: 1-я — ${escapeHtml(z.adminName)}, 2-я — ${escapeHtml(z.secondAdminName)} (${Number(z.shiftsCount) || 2} смены)\n`
+            : `👤 Админ: ${escapeHtml(z.adminName)}${(Number(z.shiftsCount) || 1) !== 1 ? ' (' + Number(z.shiftsCount) + ' смены)' : ''}\n`) +
           (isEdited && z.editedBy ? `🔧 Скорректировал: ${escapeHtml(z.editedBy)}\n` : '') +
           `\n<b>🎮 ЗАВЕРШЕНИЕ СМЕНЫ ${getClubSoftName().toUpperCase()}: ${fmtMoney(clubTotal)}</b>\n` +
           `<b>🏦 ОБЩАЯ КАССА (ФАКТ, с монетами): ${fmtMoney(actualTotal)}</b>\n` +
@@ -2438,7 +2440,10 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
       function getAllStaffNames() {
         const set = new Set();
         (state.settings.admins || []).forEach(a => { if (a.name) set.add(a.name); });
-        (state.shifts || []).forEach(z => { if (z.adminName && z.adminName !== 'Владелец') set.add(z.adminName); });
+        (state.shifts || []).forEach(z => {
+          if (z.adminName && z.adminName !== 'Владелец') set.add(z.adminName);
+          if (z.secondAdminName && z.secondAdminName !== 'Владелец') set.add(z.secondAdminName);
+        });
         (state.payrollOps || []).forEach(op => { if (op.adminName) set.add(op.adminName); });
         return Array.from(set);
       }
@@ -2495,13 +2500,29 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
 
         const rows = staffNames.map(name => {
           const rate = getAdminRateByName(name);
-          const myShifts = periodShifts.filter(z => z.adminName === name);
-          const shiftsCount = Math.round(myShifts.reduce((s, z) => s + (Number(z.shiftsCount) || 1), 0) * 100) / 100;
+          let shiftsCount = 0;
           let hours = 0;
-          myShifts.forEach(z => {
-            const ms = new Date(z.closedAt).getTime() - new Date(z.openedAt).getTime();
-            if (ms > 0 && ms < 48 * 3600 * 1000) hours += ms / 3600000;
+          periodShifts.forEach(z => {
+            const totalC = Number(z.shiftsCount) || 1;
+            const hasSecond = !!(z.secondAdminName && z.secondAdminName !== z.adminName && totalC > 1);
+            let myC = 0;
+            if (hasSecond) {
+              const firstC = Math.min(1, totalC);
+              const secondC = Math.max(0, Math.round((totalC - firstC) * 100) / 100);
+              if (z.adminName === name) myC = firstC;
+              else if (z.secondAdminName === name) myC = secondC;
+            } else if (z.adminName === name) {
+              myC = totalC;
+            }
+            if (myC > 0) {
+              shiftsCount += myC;
+              const ms = new Date(z.closedAt).getTime() - new Date(z.openedAt).getTime();
+              if (ms > 0 && ms < 48 * 3600 * 1000) {
+                hours += (ms / 3600000) * (myC / totalC);
+              }
+            }
           });
+          shiftsCount = Math.round(shiftsCount * 100) / 100;
           hours = Math.round(hours * 10) / 10;
 
           const baseEarned = roundMoney(shiftsCount * rate);
@@ -2687,6 +2708,8 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
             (state.shifts || []).forEach(s => {
               if (s.openedBy === oldName) s.openedBy = newName;
               if (s.closedBy === oldName) s.closedBy = newName;
+              if (s.adminName === oldName) s.adminName = newName;
+              if (s.secondAdminName === oldName) s.secondAdminName = newName;
             });
             (state.payrollOps || []).forEach(o => {
               if (o.adminName === oldName) o.adminName = newName;
@@ -3010,7 +3033,7 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
                 <span class="${d.diff < 0 ? 'text-rose-400' : 'text-cyan-300'} font-semibold">${d.expected} → ${d.actual} (${d.diff > 0 ? '+' : ''}${d.diff} шт / ${fmtMoney(d.money)})</span>
               </div>`).join('');
 
-        openModal(`Z-отчет смены (${z.adminName}${(Number(z.shiftsCount) || 1) !== 1 ? ' · ' + Number(z.shiftsCount) + ' см.' : ''})`, `
+        openModal(`Z-отчет смены (${z.adminName}${z.secondAdminName ? ' + ' + z.secondAdminName : ''}${(Number(z.shiftsCount) || 1) !== 1 ? ' · ' + Number(z.shiftsCount) + ' см.' : ''})`, `
           <div class="flex flex-col gap-3 text-xs">
             <div class="grid grid-cols-2 gap-2 bg-slate-950 p-3 rounded-xl border border-slate-800">
               <div class="col-span-2 pb-1.5 mb-0.5 border-b border-slate-800/80 flex items-center justify-between">
@@ -3131,8 +3154,11 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
         if (!z) return;
         const isLatestShift = state.shifts.length > 0 && state.shifts[0].id === z.id;
         const hasTg = !!(isTelegramConfigured());
+        const staffOpts = Array.from(new Set([...getAllStaffNames(), z.adminName, z.secondAdminName].filter(Boolean)));
+        const admin1Options = staffOpts.map(n => `<option value="${escapeHtml(n)}" ${n === z.adminName ? 'selected' : ''}>${escapeHtml(n)}</option>`).join('');
+        const admin2Options = `<option value="">Тот же сотрудник (все смены 1-му)</option>` + staffOpts.map(n => `<option value="${escapeHtml(n)}" ${n === (z.secondAdminName || '') ? 'selected' : ''}>${escapeHtml(n)}</option>`).join('');
 
-        openModal(`Корректировка Z-отчета (${z.adminName})`, `
+        openModal(`Корректировка Z-отчета (${z.adminName}${z.secondAdminName ? ' + ' + z.secondAdminName : ''})`, `
           <form id="form-edit-z" class="flex flex-col gap-3 text-xs">
             <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 flex flex-col gap-2.5">
               <div class="grid grid-cols-2 gap-2.5">
@@ -3150,6 +3176,17 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
                   </select>
                 </div>
               </div>
+              <div class="grid grid-cols-2 gap-2.5 pt-2 border-t border-slate-800/80">
+                <div>
+                  <label for="ez-admin-1" class="block text-[11px] text-slate-400 mb-1">👤 1-я смена (сотрудник)</label>
+                  <select id="ez-admin-1" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs font-bold text-white focus:outline-none focus:border-cyan-500">${admin1Options}</select>
+                </div>
+                <div id="ez-admin-2-wrap" class="${(Number(z.shiftsCount) || 1) > 1 ? '' : 'hidden'}">
+                  <label for="ez-admin-2" class="block text-[11px] text-slate-400 mb-1">👤 2-я смена (сотрудник)</label>
+                  <select id="ez-admin-2" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs font-bold text-white focus:outline-none focus:border-emerald-500">${admin2Options}</select>
+                </div>
+              </div>
+              <div id="ez-payroll-split-hint" class="text-[11px] text-emerald-400 font-semibold"></div>
               <div class="grid grid-cols-2 gap-2.5 pt-2 border-t border-slate-800/80">
                 <div>
                   <label for="ez-opened-at" class="block text-[11px] text-slate-400 mb-1">🕒 Открыта (по факту)</label>
@@ -3229,9 +3266,12 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
               <span>Отправить исправленный Z-отчет в Telegram</span>
             </label>` : ''}
 
-            <div class="flex justify-end gap-2 pt-2 border-t border-slate-800">
-              <button type="button" id="ez-cancel" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold">Отмена</button>
-              <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold">Сохранить изменения</button>
+            <div class="flex flex-wrap justify-between items-center gap-2 pt-2 border-t border-slate-800">
+              <button type="button" id="ez-delete" class="px-3 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/30 border border-rose-500/30 text-rose-400 font-bold">Удалить смену</button>
+              <div class="flex gap-2">
+                <button type="button" id="ez-cancel" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold">Отмена</button>
+                <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold">Сохранить изменения</button>
+              </div>
             </div>
           </form>
         `);
@@ -3255,9 +3295,34 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
           dEl.className = 'font-extrabold text-sm ' + (diff < 0 ? 'text-rose-400' : diff > 0 ? 'text-cyan-300' : 'text-emerald-400');
         }
 
+        function updateShiftSplitHint() {
+          const sc = parseFloat(document.getElementById('ez-shifts-count')?.value) || 1;
+          const wrap2 = document.getElementById('ez-admin-2-wrap');
+          const sel1 = document.getElementById('ez-admin-1');
+          const sel2 = document.getElementById('ez-admin-2');
+          const hint = document.getElementById('ez-payroll-split-hint');
+          if (wrap2) wrap2.classList.toggle('hidden', sc <= 1);
+          if (!hint || !sel1) return;
+          const a1 = sel1.value;
+          const a2 = (sc > 1 && sel2) ? sel2.value : '';
+          if (sc > 1 && a2 && a2 !== a1) {
+            const firstC = Math.min(1, sc);
+            const secondC = Math.max(0, Math.round((sc - firstC) * 100) / 100);
+            hint.textContent = `В ЗП начислится: ${a1} — ${firstC} см., ${a2} — ${secondC} см.`;
+          } else {
+            hint.textContent = `В ЗП начислится: ${a1} — ${sc} см.`;
+          }
+        }
+        document.getElementById('ez-shifts-count')?.addEventListener('change', updateShiftSplitHint);
+        document.getElementById('ez-admin-1')?.addEventListener('change', updateShiftSplitHint);
+        document.getElementById('ez-admin-2')?.addEventListener('change', updateShiftSplitHint);
+        updateShiftSplitHint();
+
         document.querySelectorAll('.ez-inp').forEach(inp => inp.addEventListener('input', recalcPreview));
         recalcPreview();
         document.getElementById('ez-cancel').addEventListener('click', () => openZReportModal(z.id));
+        const ezDel = document.getElementById('ez-delete');
+        if (ezDel) ezDel.addEventListener('click', () => openDeleteZReportModal(z.id));
 
         document.getElementById('form-edit-z').addEventListener('submit', e => {
           e.preventDefault();
@@ -3284,7 +3349,12 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
             const dClose = new Date(newClosedVal);
             if (!isNaN(dClose.getTime())) z.closedAt = dClose.toISOString();
           }
-          z.shiftsCount = parseFloat(document.getElementById('ez-shifts-count')?.value) || 1;
+          const newAdmin1 = (document.getElementById('ez-admin-1')?.value || '').trim();
+          if (newAdmin1) z.adminName = newAdmin1;
+          const newShiftsCount = parseFloat(document.getElementById('ez-shifts-count')?.value) || 1;
+          z.shiftsCount = newShiftsCount;
+          const newAdmin2 = newShiftsCount > 1 ? (document.getElementById('ez-admin-2')?.value || '').trim() : '';
+          z.secondAdminName = (newAdmin2 && newAdmin2 !== z.adminName) ? newAdmin2 : '';
           z.clubTotal = club;
           z.revenue = bar;
           z.actualCash = cash;
@@ -4256,6 +4326,8 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
       document.getElementById('btn-preview-z').addEventListener('click', openZPreviewModal);
       document.getElementById('btn-confirm-close-shift').addEventListener('click', closeActiveShift);
       document.getElementById('shifts-table-body').addEventListener('click', e => {
+        const delBtn = e.target.closest('[data-del-z]');
+        if (delBtn) { openDeleteZReportModal(delBtn.dataset.delZ); return; }
         const editBtn = e.target.closest('[data-edit-z]');
         if (editBtn) { openEditZReportModal(editBtn.dataset.editZ); return; }
         const btn = e.target.closest('[data-view-z]');

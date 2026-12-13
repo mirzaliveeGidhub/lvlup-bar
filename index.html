@@ -131,13 +131,19 @@
         </div>
         <div class="leading-tight">
           <div class="font-extrabold text-sm sm:text-base tracking-tight text-white flex items-center gap-1.5">
-            <span id="header-club-name">CyberBar</span> <span class="text-cyan-400">POS</span> <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">v2.12</span>
+            <span id="header-club-name">CyberBar</span> <span class="text-cyan-400">POS</span> <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">v2.13</span>
           </div>
           <div class="flex items-center gap-1.5 text-[11px] text-slate-400">
             <span id="cloud-status-dot" class="w-1.5 h-1.5 rounded-full bg-slate-500"></span>
             <span id="cloud-status-text" class="hidden sm:inline">Локальный режим</span>
           </div>
         </div>
+      </div>
+
+      <!-- Multi-Club Switcher (Owner only) -->
+      <div id="club-switcher" class="owner-only inline-flex items-center bg-slate-900 border border-slate-800 rounded-xl p-0.5 shrink-0" title="Переключение между клубами">
+        <button type="button" data-switch-club="main" class="club-sw-btn px-2 sm:px-2.5 py-1 rounded-lg text-[11px] font-bold transition">LvLup</button>
+        <button type="button" data-switch-club="bootcamp" class="club-sw-btn px-2 sm:px-2.5 py-1 rounded-lg text-[11px] font-bold transition">BootCamp</button>
       </div>
 
       <!-- Navigation Tabs -->
@@ -807,6 +813,13 @@
               <button id="btn-save-cloud" class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs transition">Сохранить и синхронизировать</button>
               <button id="btn-pull-cloud" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition">Загрузить из облака</button>
             </div>
+            <div class="mt-1 p-2.5 rounded-xl bg-slate-950 border border-slate-800 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+              <div class="min-w-0">
+                <div class="text-slate-400">Прямая ссылка для кассы текущего клуба (<strong id="set-club-id-label" class="text-cyan-300">main</strong>):</div>
+                <div id="set-club-direct-url" class="font-mono text-slate-300 truncate max-w-xs sm:max-w-sm"></div>
+              </div>
+              <button type="button" id="btn-copy-club-url" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 font-semibold shrink-0 transition">Копировать ссылку</button>
+            </div>
           </div>
 
           <!-- Telegram Notifications -->
@@ -868,6 +881,72 @@
   <script>
     (function () {
       const STORAGE_KEY = 'cyberbar_pos_state_v2';
+      const ACTIVE_CLUB_KEY = 'cyberbar_active_club_v1';
+      const SHARED_CLOUD_KEY = 'cyberbar_shared_cloud_v1';
+      const CLUBS = [
+        { id: 'main', label: 'LvLup', defaultName: 'LvLup' },
+        { id: 'bootcamp', label: 'BootCamp', defaultName: 'BootCamp' }
+      ];
+
+      function resolveInitialClubId() {
+        try {
+          const params = new URLSearchParams(window.location.search);
+          const qClub = (params.get('club') || '').trim().toLowerCase();
+          if (CLUBS.some(c => c.id === qClub)) {
+            localStorage.setItem(ACTIVE_CLUB_KEY, qClub);
+            return qClub;
+          }
+          const saved = (localStorage.getItem(ACTIVE_CLUB_KEY) || '').trim().toLowerCase();
+          if (CLUBS.some(c => c.id === saved)) return saved;
+        } catch (e) {}
+        return 'main';
+      }
+
+      let activeClubId = resolveInitialClubId();
+
+      function getStorageKey(clubId = activeClubId) {
+        return clubId === 'main' ? STORAGE_KEY : `${STORAGE_KEY}_${clubId}`;
+      }
+
+      function getSupabaseRowId(clubId = activeClubId) {
+        return clubId === 'main' ? 'main' : clubId;
+      }
+
+      function loadSharedCloudCreds() {
+        try {
+          const raw = localStorage.getItem(SHARED_CLOUD_KEY);
+          if (raw) return JSON.parse(raw) || {};
+          const mainRaw = localStorage.getItem(STORAGE_KEY);
+          if (mainRaw) {
+            const p = JSON.parse(mainRaw);
+            if (p && p.settings) {
+              return {
+                supabaseUrl: p.settings.supabaseUrl || '',
+                supabaseKey: p.settings.supabaseKey || '',
+                tgToken: p.settings.tgToken || '',
+                tgChatId: p.settings.tgChatId || '',
+                ownerPin: p.settings.ownerPin || '0000'
+              };
+            }
+          }
+        } catch (e) {}
+        return {};
+      }
+
+      function saveSharedCloudCreds(settings) {
+        if (!settings) return;
+        try {
+          const prev = loadSharedCloudCreds();
+          const merged = {
+            supabaseUrl: settings.supabaseUrl || prev.supabaseUrl || '',
+            supabaseKey: settings.supabaseKey || prev.supabaseKey || '',
+            tgToken: settings.tgToken || prev.tgToken || '',
+            tgChatId: settings.tgChatId || prev.tgChatId || '',
+            ownerPin: (settings.ownerPin && settings.ownerPin !== '0000') ? settings.ownerPin : (prev.ownerPin || '0000')
+          };
+          localStorage.setItem(SHARED_CLOUD_KEY, JSON.stringify(merged));
+        } catch (e) {}
+      }
       const CATEGORIES = ['Энергетики', 'Напитки', 'Снеки', 'Еда / Фастфуд', 'Кофе / Чай'];
 
       const SUPABASE_SQL = `-- Выполните в Supabase -> SQL Editor:
@@ -896,7 +975,9 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
         { id: 'p12', name: 'Кофе Американо', category: 'Кофе / Чай', emoji: '☕', buyPrice: 20, sellPrice: 70, warehouseQty: 50, shopQty: 18, minShop: 8 }
       ];
 
-      function createDefaultState() {
+      function createDefaultState(clubId = activeClubId) {
+        const clubMeta = CLUBS.find(c => c.id === clubId) || CLUBS[0];
+        const shared = loadSharedCloudCreds();
         return {
           products: JSON.parse(JSON.stringify(DEFAULT_PRODUCTS)),
           logs: [],
@@ -905,8 +986,8 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
           payrollOps: [],
           lastCoins: 0,
           settings: {
-            clubName: 'CyberBar',
-            ownerPin: '0000',
+            clubName: clubMeta.defaultName || 'CyberBar',
+            ownerPin: shared.ownerPin || '0000',
             allowAdminTransfer: false,
             payrollStartAt: '',
             admins: [
@@ -916,10 +997,10 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
               { id: 'adm4', name: 'Админ 4', pin: '4444' },
               { id: 'adm5', name: 'Админ 5', pin: '5555' }
             ],
-            supabaseUrl: '',
-            supabaseKey: '',
-            tgToken: '',
-            tgChatId: '',
+            supabaseUrl: shared.supabaseUrl || '',
+            supabaseKey: shared.supabaseKey || '',
+            tgToken: shared.tgToken || '',
+            tgChatId: shared.tgChatId || '',
             tgNotifyShift: true,
             tgNotifyRefund: true,
             tgNotifyWriteoff: true
@@ -970,12 +1051,19 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
         cloudStatus: 'local' // local | syncing | synced | error
       };
 
-      function loadState() {
+      function loadState(clubId = activeClubId) {
         try {
-          const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('cyberbar_pos_state_v1');
+          const key = getStorageKey(clubId);
+          const raw = localStorage.getItem(key) || (clubId === 'main' ? localStorage.getItem('cyberbar_pos_state_v1') : null);
           if (raw) {
             const parsed = JSON.parse(raw);
-            const def = createDefaultState();
+            const def = createDefaultState(clubId);
+            const mergedSettings = Object.assign({}, def.settings, parsed.settings || {});
+            const shared = loadSharedCloudCreds();
+            if (!mergedSettings.supabaseUrl && shared.supabaseUrl) mergedSettings.supabaseUrl = shared.supabaseUrl;
+            if (!mergedSettings.supabaseKey && shared.supabaseKey) mergedSettings.supabaseKey = shared.supabaseKey;
+            if (!mergedSettings.tgToken && shared.tgToken) mergedSettings.tgToken = shared.tgToken;
+            if (!mergedSettings.tgChatId && shared.tgChatId) mergedSettings.tgChatId = shared.tgChatId;
             return {
               products: Array.isArray(parsed.products) ? parsed.products : def.products,
               logs: Array.isArray(parsed.logs) ? parsed.logs : [],
@@ -983,19 +1071,38 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
               shifts: Array.isArray(parsed.shifts) ? parsed.shifts : [],
               payrollOps: Array.isArray(parsed.payrollOps) ? parsed.payrollOps : [],
               lastCoins: Number(parsed.lastCoins) || 0,
-              settings: Object.assign({}, def.settings, parsed.settings || {})
+              settings: mergedSettings
             };
           }
         } catch (e) { /* ignore */ }
-        return createDefaultState();
+        return createDefaultState(clubId);
       }
 
       function saveState(syncToCloud = true) {
         try {
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          localStorage.setItem(getStorageKey(activeClubId), JSON.stringify(state));
+          saveSharedCloudCreds(state.settings);
         } catch (e) { /* ignore */ }
         if (syncToCloud && isCloudConfigured()) {
           pushToSupabase();
+        }
+      }
+
+      function switchClub(targetClubId) {
+        if (!isOwner()) return;
+        if (!CLUBS.some(c => c.id === targetClubId) || targetClubId === activeClubId) return;
+        saveSharedCloudCreds(state.settings);
+        activeClubId = targetClubId;
+        try { localStorage.setItem(ACTIVE_CLUB_KEY, activeClubId); } catch (e) {}
+        ui.cart = {};
+        ui.revisionOpen = false;
+        ui.whShowArchived = false;
+        state = loadState(activeClubId);
+        renderAll();
+        const clubMeta = CLUBS.find(c => c.id === activeClubId);
+        showToast(`Переключено на клуб: ${state.settings.clubName || clubMeta.label}`, 'info');
+        if (isCloudConfigured()) {
+          pullFromSupabase(false);
         }
       }
 
@@ -1117,6 +1224,8 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
 
       async function pushToSupabase(showFeedback = false) {
         if (!isCloudConfigured()) return false;
+        const reqClubId = activeClubId;
+        const rowId = getSupabaseRowId(reqClubId);
         const base = getSupabaseBase();
         const key = state.settings.supabaseKey.trim();
         ui.cloudStatus = 'syncing';
@@ -1128,7 +1237,7 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
               'Content-Type': 'application/json',
               'Prefer': 'resolution=merge-duplicates'
             }),
-            body: JSON.stringify({ id: 'main', data: state, updated_at: new Date().toISOString() })
+            body: JSON.stringify({ id: rowId, data: state, updated_at: new Date().toISOString() })
           });
           if (!res.ok) {
             const errTxt = await res.text().catch(() => '');
@@ -1148,12 +1257,14 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
 
       async function pullFromSupabase(showFeedback = false) {
         if (!isCloudConfigured()) return false;
+        const reqClubId = activeClubId;
+        const rowId = getSupabaseRowId(reqClubId);
         const base = getSupabaseBase();
         const key = state.settings.supabaseKey.trim();
         ui.cloudStatus = 'syncing';
         renderCloudBadge();
         try {
-          const res = await fetch(`${base}/rest/v1/cyberbar_state?id=eq.main&select=data`, {
+          const res = await fetch(`${base}/rest/v1/cyberbar_state?id=eq.${encodeURIComponent(rowId)}&select=data`, {
             headers: getSupabaseHeaders(key)
           });
           if (!res.ok) {
@@ -1161,10 +1272,11 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
             throw new Error(`HTTP ${res.status}${errTxt ? ': ' + errTxt.slice(0, 80) : ''}`);
           }
           const rows = await res.json();
+          if (reqClubId !== activeClubId) return false;
           if (Array.isArray(rows) && rows.length > 0 && rows[0].data) {
             const remote = rows[0].data;
             const localSettings = state.settings;
-            state = Object.assign(createDefaultState(), remote);
+            state = Object.assign(createDefaultState(reqClubId), remote);
             state.settings = Object.assign({}, state.settings, {
               supabaseUrl: localSettings.supabaseUrl || state.settings.supabaseUrl,
               supabaseKey: localSettings.supabaseKey || state.settings.supabaseKey,
@@ -1333,6 +1445,14 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
 
       function renderHeader() {
         document.getElementById('header-club-name').textContent = state.settings.clubName || 'CyberBar';
+        document.querySelectorAll('.club-sw-btn').forEach(btn => {
+          const active = btn.dataset.switchClub === activeClubId;
+          btn.className = 'club-sw-btn px-2 sm:px-2.5 py-1 rounded-lg text-[11px] font-bold transition ' + (
+            active
+              ? 'bg-cyan-500 text-slate-950 shadow'
+              : 'text-slate-400 hover:text-white'
+          );
+        });
         renderCloudBadge();
 
 
@@ -2429,6 +2549,15 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
         document.getElementById('set-tg-shift').checked = !!s.tgNotifyShift;
         document.getElementById('set-tg-refund').checked = !!s.tgNotifyRefund;
         document.getElementById('set-tg-writeoff').checked = !!s.tgNotifyWriteoff;
+        const cidLbl = document.getElementById('set-club-id-label');
+        const cUrlEl = document.getElementById('set-club-direct-url');
+        if (cidLbl) cidLbl.textContent = activeClubId === 'main' ? 'LvLup (main)' : 'BootCamp (bootcamp)';
+        if (cUrlEl) {
+          const cleanBase = window.location.origin && window.location.origin !== 'null'
+            ? (window.location.origin + window.location.pathname)
+            : 'https://mirzaliveegidhub.github.io/lvlup-bar/';
+          cUrlEl.textContent = `${cleanBase}?club=${activeClubId}`;
+        }
 
         const list = document.getElementById('admins-list');
         if (s.admins.length === 0) {
@@ -3943,6 +4072,22 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
         showToast('Сотрудник удален', 'info');
       });
 
+      document.getElementById('club-switcher').addEventListener('click', e => {
+        const btn = e.target.closest('[data-switch-club]');
+        if (btn) switchClub(btn.dataset.switchClub);
+      });
+      document.getElementById('btn-copy-club-url').addEventListener('click', () => {
+        const url = document.getElementById('set-club-direct-url')?.textContent || '';
+        if (!url) return;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(url).then(
+            () => showToast('Ссылка для клуба скопирована', 'success'),
+            () => fallbackCopy(url)
+          );
+        } else {
+          fallbackCopy(url);
+        }
+      });
       document.getElementById('btn-copy-sql').addEventListener('click', () => copyText(SUPABASE_SQL));
       document.getElementById('btn-save-cloud').addEventListener('click', async () => {
         state.settings.supabaseUrl = document.getElementById('set-sb-url').value.trim();
@@ -3957,7 +4102,7 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
         const base = getSupabaseBase();
         const key = state.settings.supabaseKey.trim();
         try {
-          const checkRes = await fetch(`${base}/rest/v1/cyberbar_state?id=eq.main&select=updated_at`, {
+          const checkRes = await fetch(`${base}/rest/v1/cyberbar_state?id=eq.${encodeURIComponent(getSupabaseRowId(activeClubId))}&select=updated_at`, {
             headers: getSupabaseHeaders(key)
           });
           if (checkRes.ok) {

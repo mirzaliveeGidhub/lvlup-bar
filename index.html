@@ -131,7 +131,7 @@
         </div>
         <div class="leading-tight">
           <div class="font-extrabold text-sm sm:text-base tracking-tight text-white flex items-center gap-1.5">
-            <span id="header-club-name">CyberBar</span> <span class="text-cyan-400">POS</span> <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">v2.16</span>
+            <span id="header-club-name">CyberBar</span> <span class="text-cyan-400">POS</span> <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">v2.17</span>
           </div>
           <div class="flex items-center gap-1.5 text-[11px] text-slate-400">
             <span id="cloud-status-dot" class="w-1.5 h-1.5 rounded-full bg-slate-500"></span>
@@ -841,18 +841,26 @@
 
           <!-- Telegram Notifications -->
           <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 flex flex-col gap-3.5">
-            <div class="flex items-center gap-2 border-b border-slate-800 pb-3">
-              <i data-lucide="send" class="w-5 h-5 text-sky-400"></i>
-              <h3 class="font-bold text-base text-white">Уведомления владельцу в Telegram</h3>
+            <div class="flex items-center justify-between gap-2 border-b border-slate-800 pb-3">
+              <div class="flex items-center gap-2">
+                <i data-lucide="send" class="w-5 h-5 text-sky-400"></i>
+                <h3 class="font-bold text-base text-white">Уведомления в Telegram</h3>
+              </div>
+              <span id="set-tg-club-badge" class="px-2 py-0.5 rounded-lg bg-sky-500/15 border border-sky-500/30 text-sky-300 text-[11px] font-bold">LvLup</span>
+            </div>
+            <p class="text-[11px] text-slate-400 -mt-1">У каждого клуба свой отдельный бот и свои получатели. Каждый получатель должен один раз нажать <code class="text-sky-300">/start</code> у бота.</p>
+            <div>
+              <label for="set-tg-token" class="block text-xs text-slate-400 mb-1">Telegram Bot Token (для текущего клуба)</label>
+              <input id="set-tg-token" type="text" autocomplete="off" spellcheck="false" style="-webkit-text-security:disc;" placeholder="123456:ABC-DEF..." class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white font-mono focus:outline-none focus:border-sky-500" />
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <div>
-                <label for="set-tg-token" class="block text-xs text-slate-400 mb-1">Telegram Bot Token</label>
-                <input id="set-tg-token" type="text" autocomplete="off" spellcheck="false" style="-webkit-text-security:disc;" placeholder="123456:ABC-DEF..." class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white font-mono focus:outline-none focus:border-sky-500" />
+                <label for="set-tg-chat" class="block text-xs text-slate-400 mb-1">Chat ID №1 (владелец 1)</label>
+                <input id="set-tg-chat" type="text" placeholder="6301584499" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white font-mono focus:outline-none focus:border-sky-500" />
               </div>
               <div>
-                <label for="set-tg-chat" class="block text-xs text-slate-400 mb-1">Ваш Chat ID</label>
-                <input id="set-tg-chat" type="text" placeholder="123456789" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white font-mono focus:outline-none focus:border-sky-500" />
+                <label for="set-tg-chat-2" class="block text-xs text-slate-400 mb-1">Chat ID №2 (второй ТГ, необяз.)</label>
+                <input id="set-tg-chat-2" type="text" placeholder="987654321" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white font-mono focus:outline-none focus:border-sky-500" />
               </div>
             </div>
             <div class="flex flex-wrap gap-3 text-xs text-slate-300">
@@ -982,8 +990,8 @@
           const merged = {
             supabaseUrl: settings.supabaseUrl || prev.supabaseUrl || '',
             supabaseKey: settings.supabaseKey || prev.supabaseKey || '',
-            tgToken: settings.tgToken || prev.tgToken || '',
-            tgChatId: settings.tgChatId || prev.tgChatId || '',
+            tgToken: activeClubId === 'main' ? (settings.tgToken || prev.tgToken || '') : (prev.tgToken || ''),
+            tgChatId: activeClubId === 'main' ? (settings.tgChatId || prev.tgChatId || '') : (prev.tgChatId || ''),
             ownerPin: (settings.ownerPin && settings.ownerPin !== '0000') ? settings.ownerPin : (prev.ownerPin || '0000'),
             bootcampOwnerName: forceBootcampOwner
               ? (settings.bootcampOwnerName || 'Владелец BootCamp')
@@ -1049,8 +1057,9 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
             ],
             supabaseUrl: shared.supabaseUrl || '',
             supabaseKey: shared.supabaseKey || '',
-            tgToken: shared.tgToken || '',
-            tgChatId: shared.tgChatId || '',
+            tgToken: clubId === 'main' ? (shared.tgToken || '') : '',
+            tgChatId: clubId === 'main' ? (shared.tgChatId || '') : '',
+            tgChatId2: '',
             tgNotifyShift: true,
             tgNotifyRefund: true,
             tgNotifyWriteoff: true
@@ -1095,8 +1104,10 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
             const shared = loadSharedCloudCreds();
             if (!mergedSettings.supabaseUrl && shared.supabaseUrl) mergedSettings.supabaseUrl = shared.supabaseUrl;
             if (!mergedSettings.supabaseKey && shared.supabaseKey) mergedSettings.supabaseKey = shared.supabaseKey;
-            if (!mergedSettings.tgToken && shared.tgToken) mergedSettings.tgToken = shared.tgToken;
-            if (!mergedSettings.tgChatId && shared.tgChatId) mergedSettings.tgChatId = shared.tgChatId;
+            if (clubId === 'main') {
+              if (!mergedSettings.tgToken && shared.tgToken) mergedSettings.tgToken = shared.tgToken;
+              if (!mergedSettings.tgChatId && shared.tgChatId) mergedSettings.tgChatId = shared.tgChatId;
+            }
             return {
               products: Array.isArray(parsed.products) ? parsed.products : def.products,
               logs: Array.isArray(parsed.logs) ? parsed.logs : [],
@@ -1343,8 +1354,9 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
             state.settings = Object.assign({}, state.settings, {
               supabaseUrl: localSettings.supabaseUrl || state.settings.supabaseUrl,
               supabaseKey: localSettings.supabaseKey || state.settings.supabaseKey,
-              tgToken: state.settings.tgToken || localSettings.tgToken || '',
-              tgChatId: state.settings.tgChatId || localSettings.tgChatId || ''
+              tgToken: state.settings.tgToken !== undefined ? state.settings.tgToken : (localSettings.tgToken || ''),
+              tgChatId: state.settings.tgChatId !== undefined ? state.settings.tgChatId : (localSettings.tgChatId || ''),
+              tgChatId2: state.settings.tgChatId2 !== undefined ? state.settings.tgChatId2 : (localSettings.tgChatId2 || '')
             });
             saveState(false);
             renderAll();
@@ -1388,24 +1400,51 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
         } catch (e) { /* silent */ }
       }
 
+      function getTelegramChatIds() {
+        const raw = [state.settings.tgChatId || '', state.settings.tgChatId2 || '']
+          .join(',')
+          .split(/[,;\s]+/)
+          .map(s => s.trim())
+          .filter(Boolean);
+        return Array.from(new Set(raw));
+      }
+
+      function isTelegramConfigured() {
+        return !!((state.settings.tgToken || '').trim() && getTelegramChatIds().length > 0);
+      }
+
       async function sendTelegram(text, showFeedback = false) {
         const token = (state.settings.tgToken || '').trim();
-        const chatId = (state.settings.tgChatId || '').trim();
-        if (!token || !chatId) {
-          if (showFeedback) showToast('Укажите Bot Token и Chat ID в настройках', 'error');
+        const chatIds = getTelegramChatIds();
+        if (!token || chatIds.length === 0) {
+          if (showFeedback) showToast('Укажите Bot Token и хотя бы один Chat ID в настройках', 'error');
           return false;
         }
         try {
-          const res = await fetch(`https://api.telegram.org/bot${encodeURIComponent(token)}/sendMessage`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ chat_id: chatId, text, parse_mode: 'HTML' })
-          });
-          if (!res.ok) throw new Error('TG HTTP ' + res.status);
-          if (showFeedback) showToast('Сообщение отправлено в Telegram', 'success');
-          return true;
+          const results = await Promise.all(chatIds.map(async cid => {
+            try {
+              const res = await fetch(`https://api.telegram.org/bot${encodeURIComponent(token)}/sendMessage`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ chat_id: cid, text, parse_mode: 'HTML' })
+              });
+              return res.ok;
+            } catch (e) {
+              return false;
+            }
+          }));
+          const okCount = results.filter(Boolean).length;
+          if (okCount === 0) throw new Error('All TG sends failed');
+          if (showFeedback) {
+            if (okCount === chatIds.length) {
+              showToast(chatIds.length > 1 ? `Отправлено в Telegram (${okCount} получателя)` : 'Сообщение отправлено в Telegram', 'success');
+            } else {
+              showToast(`Отправлено ${okCount} из ${chatIds.length} (проверьте второй Chat ID и /start у бота)`, 'error');
+            }
+          }
+          return okCount > 0;
         } catch (err) {
-          if (showFeedback) showToast('Ошибка отправки в Telegram (проверьте токен и Chat ID)', 'error');
+          if (showFeedback) showToast('Ошибка отправки в Telegram (проверьте токен, Chat ID и /start у бота)', 'error');
           return false;
         }
       }
@@ -2199,7 +2238,7 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
         renderAll();
         showToast(`Смена закрыта. Монеты (${fmtMoney(coinsNext)}) перенесены на след. смену`, 'success');
 
-        if (state.settings.tgNotifyShift && state.settings.tgToken && state.settings.tgChatId) {
+        if (state.settings.tgNotifyShift && isTelegramConfigured()) {
           sendTelegram(formatZReportTelegram(zReport, false), false);
         }
       }
@@ -2737,6 +2776,10 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
         document.getElementById('set-sb-key').value = s.supabaseKey || '';
         document.getElementById('set-tg-token').value = s.tgToken || '';
         document.getElementById('set-tg-chat').value = s.tgChatId || '';
+        const tgChat2El = document.getElementById('set-tg-chat-2');
+        if (tgChat2El) tgChat2El.value = s.tgChatId2 || '';
+        const tgClubBadge = document.getElementById('set-tg-club-badge');
+        if (tgClubBadge) tgClubBadge.textContent = s.clubName || (activeClubId === 'main' ? 'LvLup' : 'BootCamp');
         document.getElementById('set-tg-shift').checked = !!s.tgNotifyShift;
         document.getElementById('set-tg-refund').checked = !!s.tgNotifyRefund;
         document.getElementById('set-tg-writeoff').checked = !!s.tgNotifyWriteoff;
@@ -2866,7 +2909,7 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
             saveState();
             renderAll();
             showToast('Возврат оформлен, товары возвращены в магазин', 'info');
-            if (state.settings.tgNotifyRefund && state.settings.tgToken && state.settings.tgChatId) {
+            if (state.settings.tgNotifyRefund && isTelegramConfigured()) {
               sendTelegram(`<b>↩️ ВОЗВРАТ ЧЕКА — ${escapeHtml(state.settings.clubName)}</b>\nСумма: ${fmtMoney(log.total)}\nТовары: ${escapeHtml(log.summary)}\nВыполнил: ${escapeHtml(ui.currentUser.name)}`);
             }
           }
@@ -3003,7 +3046,7 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
         const z = state.shifts.find(x => x.id === zId);
         if (!z) return;
         const isLatestShift = state.shifts.length > 0 && state.shifts[0].id === z.id;
-        const hasTg = !!(state.settings.tgToken && state.settings.tgChatId);
+        const hasTg = !!(isTelegramConfigured());
 
         openModal(`Корректировка Z-отчета (${z.adminName})`, `
           <form id="form-edit-z" class="flex flex-col gap-3 text-xs">
@@ -3511,7 +3554,7 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
           closeModal();
           renderAll();
           showToast(`Списано: ${p.name} (${qty} шт)`, 'info');
-          if (state.settings.tgNotifyWriteoff && state.settings.tgToken && state.settings.tgChatId) {
+          if (state.settings.tgNotifyWriteoff && isTelegramConfigured()) {
             sendTelegram(`<b>⚠️ СПИСАНИЕ — ${escapeHtml(state.settings.clubName)}</b>\n${escapeHtml(summary)}\nСебестоимость: ${fmtMoney(cost)}\nВыполнил: ${escapeHtml(ui.currentUser.name)}`);
           }
         });
@@ -4394,15 +4437,17 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
       document.getElementById('btn-save-tg').addEventListener('click', () => {
         state.settings.tgToken = document.getElementById('set-tg-token').value.trim();
         state.settings.tgChatId = document.getElementById('set-tg-chat').value.trim();
+        state.settings.tgChatId2 = (document.getElementById('set-tg-chat-2')?.value || '').trim();
         state.settings.tgNotifyShift = document.getElementById('set-tg-shift').checked;
         state.settings.tgNotifyRefund = document.getElementById('set-tg-refund').checked;
         state.settings.tgNotifyWriteoff = document.getElementById('set-tg-writeoff').checked;
         saveState();
-        showToast('Настройки Telegram сохранены', 'success');
+        showToast(`Настройки Telegram для ${state.settings.clubName} сохранены`, 'success');
       });
       document.getElementById('btn-test-tg').addEventListener('click', () => {
         state.settings.tgToken = document.getElementById('set-tg-token').value.trim();
         state.settings.tgChatId = document.getElementById('set-tg-chat').value.trim();
+        state.settings.tgChatId2 = (document.getElementById('set-tg-chat-2')?.value || '').trim();
         state.settings.tgNotifyShift = document.getElementById('set-tg-shift').checked;
         state.settings.tgNotifyRefund = document.getElementById('set-tg-refund').checked;
         state.settings.tgNotifyWriteoff = document.getElementById('set-tg-writeoff').checked;

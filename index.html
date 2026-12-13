@@ -131,7 +131,7 @@
         </div>
         <div class="leading-tight">
           <div class="font-extrabold text-sm sm:text-base tracking-tight text-white flex items-center gap-1.5">
-            <span id="header-club-name">CyberBar</span> <span class="text-cyan-400">POS</span> <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">v2.11</span>
+            <span id="header-club-name">CyberBar</span> <span class="text-cyan-400">POS</span> <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">v2.12</span>
           </div>
           <div class="flex items-center gap-1.5 text-[11px] text-slate-400">
             <span id="cloud-status-dot" class="w-1.5 h-1.5 rounded-full bg-slate-500"></span>
@@ -688,7 +688,15 @@
           <div>
             <h3 class="font-bold text-sm text-white">Расчет зарплаты по сотрудникам</h3>
             <p class="text-[11px] text-slate-400">Считается по закрытым сменам (фикс за смену). Недостачи из Z-отчетов автоматически не вычитаются.</p>
+            <div id="payroll-cutoff-bar" class="hidden mt-1.5 flex flex-wrap items-center gap-2 text-[11px]">
+              <span class="px-2 py-0.5 rounded-md bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 font-semibold">Учёт ЗП с: <span id="payroll-cutoff-label"></span></span>
+              <button type="button" id="btn-pay-unreset" class="text-slate-400 hover:text-white underline font-medium">Снять ограничение</button>
+            </div>
           </div>
+          <button type="button" id="btn-pay-reset" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-300 text-xs font-semibold transition">
+            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+            <span>Начать с нуля</span>
+          </button>
         </div>
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse">
@@ -900,6 +908,7 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
             clubName: 'CyberBar',
             ownerPin: '0000',
             allowAdminTransfer: false,
+            payrollStartAt: '',
             admins: [
               { id: 'adm1', name: 'Админ 1', pin: '1111' },
               { id: 'adm2', name: 'Админ 2', pin: '2222' },
@@ -2172,8 +2181,27 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
           );
         });
 
-        const periodShifts = (state.shifts || []).filter(z => inPayrollRange(toLocalYMD(z.openedAt)));
-        const periodOps = state.payrollOps.filter(op => inPayrollRange(op.date || toLocalYMD(op.timestamp)));
+        const cutoffIso = state.settings.payrollStartAt || '';
+        const cutoffMs = cutoffIso ? new Date(cutoffIso).getTime() : 0;
+        const cutoffBar = document.getElementById('payroll-cutoff-bar');
+        const cutoffLbl = document.getElementById('payroll-cutoff-label');
+        if (cutoffBar && cutoffLbl) {
+          if (cutoffMs > 0) {
+            cutoffLbl.textContent = fmtTime(cutoffIso);
+            cutoffBar.classList.remove('hidden');
+          } else {
+            cutoffBar.classList.add('hidden');
+          }
+        }
+
+        const periodShifts = (state.shifts || []).filter(z => {
+          if (cutoffMs > 0 && new Date(z.closedAt || z.openedAt).getTime() <= cutoffMs) return false;
+          return inPayrollRange(toLocalYMD(z.openedAt));
+        });
+        const periodOps = state.payrollOps.filter(op => {
+          if (cutoffMs > 0 && new Date(op.timestamp || op.date).getTime() <= cutoffMs) return false;
+          return inPayrollRange(op.date || toLocalYMD(op.timestamp));
+        });
 
         const staffNames = getAllStaffNames();
         let totalShifts = 0, totalHours = 0, totalEarned = 0, totalPaid = 0, totalDue = 0;
@@ -3826,6 +3854,25 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
       });
       document.getElementById('btn-pay-payout').addEventListener('click', () => openPayrollOpModal('payout'));
       document.getElementById('btn-pay-adjust').addEventListener('click', () => openPayrollOpModal('bonus'));
+      document.getElementById('btn-pay-reset').addEventListener('click', () => {
+        openConfirmModal(
+          'Начать учёт зарплаты с нуля?',
+          'Все уже закрытые смены и прошлые выплаты до этого момента перестанут учитываться в расчёте зарплаты. Сами Z-отчёты в истории смен останутся целыми.',
+          'Начать с нуля',
+          () => {
+            state.settings.payrollStartAt = new Date().toISOString();
+            saveState();
+            renderAll();
+            showToast('Учёт зарплаты обнулён — расчёт начнётся с новых смен', 'success');
+          }
+        );
+      });
+      document.getElementById('btn-pay-unreset').addEventListener('click', () => {
+        state.settings.payrollStartAt = '';
+        saveState();
+        renderAll();
+        showToast('Ограничение снято — показаны все смены', 'info');
+      });
       document.getElementById('payroll-staff-body').addEventListener('click', e => {
         const payBtn = e.target.closest('[data-pay-admin]');
         if (payBtn) { openPayrollOpModal('payout', payBtn.dataset.payAdmin, payBtn.dataset.payDue || ''); return; }

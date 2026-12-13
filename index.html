@@ -131,7 +131,7 @@
         </div>
         <div class="leading-tight">
           <div class="font-extrabold text-sm sm:text-base tracking-tight text-white flex items-center gap-1.5">
-            <span id="header-club-name">CyberBar</span> <span class="text-cyan-400">POS</span> <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">v2.14</span>
+            <span id="header-club-name">CyberBar</span> <span class="text-cyan-400">POS</span> <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">v2.15</span>
           </div>
           <div class="flex items-center gap-1.5 text-[11px] text-slate-400">
             <span id="cloud-status-dot" class="w-1.5 h-1.5 rounded-full bg-slate-500"></span>
@@ -2544,6 +2544,80 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
         });
       }
 
+      function openEditAdminModal(adminId) {
+        if (!isOwner()) return;
+        const adm = (state.settings.admins || []).find(a => a.id === adminId);
+        if (!adm) return;
+        openModal(`Редактировать сотрудника — ${adm.name}`, `
+          <form id="form-edit-admin" class="flex flex-col gap-3.5">
+            <div>
+              <label for="ea-name" class="block text-xs text-slate-400 mb-1">Имя админа / кассира</label>
+              <input id="ea-name" type="text" required value="${escapeHtml(adm.name)}" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-cyan-500" />
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label for="ea-pin" class="block text-xs text-slate-400 mb-1">ПИН-код (4 цифры)</label>
+                <input id="ea-pin" type="text" required maxlength="4" value="${escapeHtml(adm.pin)}" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm font-mono text-white focus:outline-none focus:border-cyan-500" />
+              </div>
+              <div>
+                <label for="ea-rate" class="block text-xs text-slate-400 mb-1">Ставка за смену (с)</label>
+                <input id="ea-rate" type="number" step="any" min="0" value="${Number(adm.shiftRate) || 0}" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-emerald-500" />
+              </div>
+            </div>
+            <label class="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer bg-slate-950/70 border border-slate-800 rounded-xl p-2.5">
+              <input id="ea-rename-history" type="checkbox" checked class="rounded border-slate-700 bg-slate-900 text-cyan-500 focus:ring-0" />
+              <span>Обновить имя в прошлых сменах и зарплате (если изменено)</span>
+            </label>
+            <div class="flex justify-end gap-2 pt-1">
+              <button type="button" id="ea-cancel" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold">Отмена</button>
+              <button type="submit" class="px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 text-xs font-bold">Сохранить</button>
+            </div>
+          </form>
+        `);
+        const nameInp = document.getElementById('ea-name');
+        setTimeout(() => { nameInp.focus(); nameInp.select(); }, 30);
+        document.getElementById('ea-cancel').addEventListener('click', closeModal);
+        document.getElementById('form-edit-admin').addEventListener('submit', e => {
+          e.preventDefault();
+          const newName = document.getElementById('ea-name').value.trim();
+          const newPin = document.getElementById('ea-pin').value.trim();
+          const newRate = roundMoney(Math.max(0, parseFloat(document.getElementById('ea-rate').value) || 0));
+          const renameHistory = document.getElementById('ea-rename-history').checked;
+          if (!newName || !/^\d{4}$/.test(newPin)) {
+            showToast('Укажите имя и 4-значный ПИН-код', 'error');
+            return;
+          }
+          if (
+            newPin === state.settings.ownerPin ||
+            (state.settings.bootcampOwnerPin && newPin === state.settings.bootcampOwnerPin) ||
+            state.settings.admins.some(a => a.id !== adm.id && a.pin === newPin)
+          ) {
+            showToast('Этот ПИН-код уже занят', 'error');
+            return;
+          }
+          const oldName = adm.name;
+          adm.name = newName;
+          adm.pin = newPin;
+          adm.shiftRate = newRate;
+          if (renameHistory && oldName && oldName !== newName) {
+            if (state.activeShift && state.activeShift.openedBy === oldName) {
+              state.activeShift.openedBy = newName;
+            }
+            (state.shifts || []).forEach(s => {
+              if (s.openedBy === oldName) s.openedBy = newName;
+              if (s.closedBy === oldName) s.closedBy = newName;
+            });
+            (state.payrollOps || []).forEach(o => {
+              if (o.adminName === oldName) o.adminName = newName;
+            });
+          }
+          saveState();
+          closeModal();
+          renderAll();
+          showToast(`Данные сотрудника «${newName}» обновлены`, 'success');
+        });
+      }
+
       function openPayrollOpModal(defaultType = 'payout', preselectAdmin = '', prefillAmount = '') {
         if (!isOwner()) return;
         const staff = getAllStaffNames();
@@ -2662,7 +2736,7 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
                 <span class="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-300 font-semibold">${fmtMoney(Number(a.shiftRate) || 0)}/смена</span>
               </div>
               <div class="flex items-center gap-2 shrink-0">
-                <button data-edit-admin-rate="${a.id}" class="text-amber-300 hover:text-amber-200 font-semibold">Ставка</button>
+                <button data-edit-admin="${a.id}" class="text-cyan-300 hover:text-cyan-200 font-semibold">Изменить</button>
                 <button data-del-admin="${a.id}" class="text-rose-400 hover:text-rose-300 font-semibold">Удалить</button>
               </div>
             </div>`).join('');
@@ -4182,6 +4256,11 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
       });
 
       document.getElementById('admins-list').addEventListener('click', e => {
+        const editBtn = e.target.closest('[data-edit-admin]');
+        if (editBtn) {
+          openEditAdminModal(editBtn.dataset.editAdmin);
+          return;
+        }
         const rateBtn = e.target.closest('[data-edit-admin-rate]');
         if (rateBtn) {
           const adm = state.settings.admins.find(a => a.id === rateBtn.dataset.editAdminRate);

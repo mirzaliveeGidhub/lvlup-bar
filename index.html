@@ -77,8 +77,6 @@
     .card-hover:hover { transform: translateY(-2px); border-color: #38bdf8 !important; box-shadow: 0 8px 20px -10px rgba(2,132,199,0.28); }
     @keyframes fadeSlide { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
     .animate-fade { animation: fadeSlide 0.2s ease-out forwards; }
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
 </head>
 <body class="min-h-screen flex flex-col bg-slate-950 text-slate-100 antialiased selection:bg-cyan-500/30 selection:text-cyan-200">
@@ -125,15 +123,15 @@
 
   <!-- Top Header -->
   <header class="sticky top-0 z-30 border-b border-slate-800/90 bg-slate-950/90 backdrop-blur-md">
-    <div class="max-w-[1440px] mx-auto px-2.5 sm:px-4 h-16 flex items-center justify-between gap-1.5 sm:gap-2">
+    <div class="max-w-7xl mx-auto px-3 sm:px-5 h-16 flex items-center justify-between gap-2 sm:gap-3">
       <!-- Brand -->
-      <div class="flex items-center gap-2 shrink-0">
-        <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-gradient-to-br from-cyan-500 to-emerald-500 flex items-center justify-center shadow-lg shadow-cyan-500/20">
-          <i data-lucide="gamepad-2" class="w-4 h-4 sm:w-5 sm:h-5 text-slate-950"></i>
+      <div class="flex items-center gap-2.5 shrink-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-500 to-emerald-500 flex items-center justify-center shadow-lg shadow-cyan-500/20">
+          <i data-lucide="gamepad-2" class="w-5 h-5 text-slate-950"></i>
         </div>
         <div class="leading-tight">
-          <div class="font-extrabold text-sm tracking-tight text-white flex items-center gap-1">
-            <span id="header-club-name">CyberBar</span> <span class="text-cyan-400">POS</span> <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">v2.27</span>
+          <div class="font-extrabold text-sm sm:text-base tracking-tight text-white flex items-center gap-1.5">
+            <span id="header-club-name">CyberBar</span> <span class="text-cyan-400">POS</span> <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">v2.25</span>
           </div>
           <div class="flex items-center gap-1.5 text-[11px] text-slate-400">
             <span id="cloud-status-dot" class="w-1.5 h-1.5 rounded-full bg-slate-500"></span>
@@ -144,53 +142,53 @@
 
       <!-- Multi-Club Switcher (Main Owner only) -->
       <div id="club-switcher" class="super-owner-only inline-flex items-center bg-slate-900 border border-slate-800 rounded-xl p-0.5 shrink-0" title="Переключение между клубами">
-        <button type="button" data-switch-club="main" class="club-sw-btn px-2 py-1 rounded-lg text-[11px] font-bold transition">LvLup</button>
-        <button type="button" data-switch-club="bootcamp" class="club-sw-btn px-2 py-1 rounded-lg text-[11px] font-bold transition">BootCamp</button>
+        <button type="button" data-switch-club="main" class="club-sw-btn px-2 sm:px-2.5 py-1 rounded-lg text-[11px] font-bold transition">LvLup</button>
+        <button type="button" data-switch-club="bootcamp" class="club-sw-btn px-2 sm:px-2.5 py-1 rounded-lg text-[11px] font-bold transition">BootCamp</button>
       </div>
 
       <!-- Navigation Tabs -->
-      <nav class="no-scrollbar flex items-center gap-0.5 bg-slate-900/90 p-1 rounded-xl border border-slate-800 overflow-x-auto min-w-0" aria-label="Разделы">
-        <button data-tab="shop" class="nav-tab flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-transparent text-slate-300 hover:text-white transition shrink-0">
-          <i data-lucide="shopping-cart" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
+      <nav class="flex items-center gap-1 bg-slate-900/90 p-1 rounded-xl border border-slate-800 overflow-x-auto max-w-full" aria-label="Разделы">
+        <button data-tab="shop" class="nav-tab flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold border border-transparent text-slate-300 hover:text-white transition shrink-0">
+          <i data-lucide="shopping-cart" class="w-4 h-4"></i>
           <span>Магазин</span>
           <span id="nav-cart-badge" class="hidden ml-0.5 px-1.5 py-0.2 rounded-full bg-cyan-500 text-slate-950 text-[10px] font-bold">0</span>
         </button>
-        <button data-tab="warehouse" class="nav-tab flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-transparent text-slate-300 hover:text-white transition shrink-0">
-          <i data-lucide="boxes" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
+        <button data-tab="warehouse" class="nav-tab flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold border border-transparent text-slate-300 hover:text-white transition shrink-0">
+          <i data-lucide="boxes" class="w-4 h-4"></i>
           <span>Склад</span>
           <span id="nav-low-badge" class="hidden ml-0.5 px-1.5 py-0.2 rounded-full bg-amber-500 text-slate-950 text-[10px] font-bold">0</span>
         </button>
-        <button data-tab="shift" class="nav-tab flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-transparent text-slate-300 hover:text-white transition shrink-0">
-          <i data-lucide="clipboard-check" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
+        <button data-tab="shift" class="nav-tab flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold border border-transparent text-slate-300 hover:text-white transition shrink-0">
+          <i data-lucide="clipboard-check" class="w-4 h-4"></i>
           <span>Смена</span>
           <span id="nav-shift-dot" class="w-2 h-2 rounded-full bg-slate-600"></span>
         </button>
-        <button data-tab="reports" class="nav-tab owner-only flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-transparent text-slate-300 hover:text-white transition shrink-0">
-          <i data-lucide="bar-chart-3" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
-          <span class="hidden lg:inline">Отчеты</span>
+        <button data-tab="reports" class="nav-tab owner-only flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold border border-transparent text-slate-300 hover:text-white transition shrink-0">
+          <i data-lucide="bar-chart-3" class="w-4 h-4"></i>
+          <span class="hidden md:inline">Отчеты</span>
         </button>
-        <button data-tab="payroll" class="nav-tab owner-only flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-transparent text-slate-300 hover:text-white transition shrink-0">
-          <i data-lucide="banknote" class="w-3.5 h-3.5 sm:w-4 sm:h-4"></i>
-          <span class="hidden lg:inline">Зарплата</span>
+        <button data-tab="payroll" class="nav-tab owner-only flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold border border-transparent text-slate-300 hover:text-white transition shrink-0">
+          <i data-lucide="banknote" class="w-4 h-4"></i>
+          <span class="hidden md:inline">Зарплата</span>
         </button>
-        <button data-tab="settings" class="nav-tab owner-only flex items-center gap-1 px-2 py-1.5 rounded-lg text-xs font-semibold border border-transparent text-slate-300 hover:text-white transition shrink-0" title="Настройки, Облако, Telegram">
+        <button data-tab="settings" class="nav-tab owner-only flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold border border-transparent text-slate-300 hover:text-white transition shrink-0" title="Настройки, Облако, Telegram">
           <i data-lucide="settings" class="w-4 h-4"></i>
         </button>
       </nav>
 
-      <!-- User Role & QR -->
-      <div class="flex items-center gap-1.5 shrink-0">
-        <button id="btn-quick-transfer" class="owner-only hidden 2xl:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-cyan-300 transition" title="Быстро пополнить витрину со склада">
+      <!-- User Role & Revenue -->
+      <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+        <button id="btn-quick-transfer" class="owner-only hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-cyan-300 transition" title="Быстро пополнить витрину со склада">
           <i data-lucide="arrow-left-right" class="w-3.5 h-3.5"></i>
           <span>Со склада</span>
         </button>
-        <button id="btn-show-qr" class="inline-flex items-center gap-1 px-2 py-1.5 rounded-xl bg-violet-500/15 hover:bg-violet-500/25 border border-violet-500/35 text-xs font-bold text-violet-300 transition" title="Показать или загрузить свой QR для оплаты">
+        <button id="btn-show-qr" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-violet-500/15 hover:bg-violet-500/25 border border-violet-500/35 text-xs font-bold text-violet-300 transition" title="Показать или загрузить свой QR для оплаты">
           <i data-lucide="qr-code" class="w-4 h-4"></i>
           <span>QR</span>
         </button>
-        <button id="btn-switch-user" class="inline-flex items-center gap-1.5 px-2 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-semibold transition" title="Сменить пользователя / Выйти">
+        <button id="btn-switch-user" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-xs font-semibold transition" title="Сменить пользователя / Выйти">
           <span id="user-role-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
-          <span id="user-role-label" class="max-w-[78px] truncate text-slate-200">Владелец</span>
+          <span id="user-role-label" class="max-w-[90px] truncate text-slate-200">Владелец</span>
           <i data-lucide="log-out" class="w-3.5 h-3.5 text-slate-400"></i>
         </button>
       </div>
@@ -1081,7 +1079,7 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
       let state = loadState();
 
       let ui = {
-        currentUser: loadSessionUser() || { role: 'guest', name: 'Вход...' },
+        currentUser: loadSessionUser() || { role: 'owner', name: 'Владелец' },
         pinBuffer: '',
         activeTab: 'shop',
         shopSearch: '',
@@ -4543,8 +4541,6 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
       document.getElementById('btn-show-qr').addEventListener('click', () => openQrModal());
       document.getElementById('btn-switch-user').addEventListener('click', () => {
         saveSessionUser(null);
-        ui.currentUser = { role: 'guest', name: 'Вход...' };
-        renderRoleVisibility();
         openAuthOverlay();
       });
       document.addEventListener('keydown', e => {
@@ -4984,7 +4980,7 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
       document.getElementById('shop-search').value = '';
       document.getElementById('wh-search').value = '';
       renderAll();
-      if (!loadSessionUser()) {
+      if (!loadSessionUser() && (isCloudConfigured() || state.settings.ownerPin !== '0000')) {
         openAuthOverlay();
       }
       if (isCloudConfigured()) {

@@ -131,7 +131,7 @@
         </div>
         <div class="leading-tight">
           <div class="font-extrabold text-sm sm:text-base tracking-tight text-white flex items-center gap-1.5">
-            <span id="header-club-name">CyberBar</span> <span class="text-cyan-400">POS</span> <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">v2.23</span>
+            <span id="header-club-name">CyberBar</span> <span class="text-cyan-400">POS</span> <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">v2.24</span>
           </div>
           <div class="flex items-center gap-1.5 text-[11px] text-slate-400">
             <span id="cloud-status-dot" class="w-1.5 h-1.5 rounded-full bg-slate-500"></span>
@@ -2564,14 +2564,18 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
             return `
               <tr class="hover:bg-slate-800/30 transition">
                 <td class="py-3 px-4">
-                  <div class="font-bold text-white">${escapeHtml(r.name)}</div>
-                  <div class="text-[11px] ${r.rate > 0 ? 'text-slate-400' : 'text-amber-400'}">
-                    ${r.rate > 0 ? fmtMoney(r.rate) + ' / смена' : 'Ставка не задана'}
-                  </div>
+                  <button type="button" data-shifts-admin="${escapeHtml(r.name)}" class="text-left group">
+                    <div class="font-bold text-white group-hover:text-cyan-300 underline decoration-dotted decoration-slate-600 underline-offset-4 transition">${escapeHtml(r.name)}</div>
+                    <div class="text-[11px] ${r.rate > 0 ? 'text-slate-400' : 'text-amber-400'}">
+                      ${r.rate > 0 ? fmtMoney(r.rate) + ' / смена' : 'Ставка не задана'}
+                    </div>
+                  </button>
                 </td>
                 <td class="py-3 px-3 text-center whitespace-nowrap">
-                  <div class="font-bold text-white">${r.shiftsCount} смен</div>
-                  <div class="text-[11px] text-slate-400">${r.hours} ч</div>
+                  <button type="button" data-shifts-admin="${escapeHtml(r.name)}" class="hover:text-cyan-300 transition" title="Посмотреть даты смен">
+                    <div class="font-bold text-white">${r.shiftsCount} смен</div>
+                    <div class="text-[11px] text-slate-400">${r.hours} ч</div>
+                  </button>
                 </td>
                 <td class="py-3 px-3 text-right whitespace-nowrap">
                   <div class="font-bold text-cyan-300">${fmtMoney(r.netEarned)}</div>
@@ -2583,6 +2587,7 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
                 </td>
                 <td class="py-3 px-4 text-right whitespace-nowrap">
                   <div class="inline-flex items-center gap-1.5">
+                    <button data-shifts-admin="${escapeHtml(r.name)}" class="px-2.5 py-1 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/30 text-cyan-300 text-xs font-semibold transition">Даты</button>
                     <button data-pay-admin="${escapeHtml(r.name)}" data-pay-due="${Math.max(0, r.due)}" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/30 text-emerald-300 text-xs font-semibold transition">Выдать</button>
                     <button data-rate-admin="${escapeHtml(r.name)}" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition">Ставка</button>
                   </div>
@@ -2615,6 +2620,93 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
               </td>
             </tr>`).join('');
         }
+      }
+
+      function openAdminShiftsModal(adminName, showAllTime = false) {
+        if (!isOwner()) return;
+        const rate = getAdminRateByName(adminName);
+        const cutoffIso = state.settings.payrollStartAt || '';
+        const cutoffMs = (!showAllTime && cutoffIso) ? new Date(cutoffIso).getTime() : 0;
+
+        const items = [];
+        (state.shifts || []).forEach(z => {
+          if (!showAllTime) {
+            if (cutoffMs > 0 && new Date(z.closedAt || z.openedAt).getTime() <= cutoffMs) return;
+            if (!inPayrollRange(getShiftReportYMD(z))) return;
+          }
+          const totalC = Number(z.shiftsCount) || 1;
+          const hasSecond = !!(z.secondAdminName && z.secondAdminName !== z.adminName && totalC > 1);
+          let myC = 0;
+          let slotLabel = '';
+          if (hasSecond) {
+            const firstC = Math.min(1, totalC);
+            const secondC = Math.max(0, Math.round((totalC - firstC) * 100) / 100);
+            if (z.adminName === adminName) { myC = firstC; slotLabel = '1-я смена'; }
+            else if (z.secondAdminName === adminName) { myC = secondC; slotLabel = '2-я смена'; }
+          } else if (z.adminName === adminName) {
+            myC = totalC;
+          }
+          if (myC > 0) {
+            const ms = new Date(z.closedAt).getTime() - new Date(z.openedAt).getTime();
+            const hrs = (ms > 0 && ms < 48 * 3600 * 1000) ? Math.round((ms / 3600000) * (myC / totalC) * 10) / 10 : 0;
+            const ymd = getShiftReportYMD(z);
+            const wd = (() => {
+              const parts = ymd.split('-').map(Number);
+              if (parts.length !== 3) return '';
+              const d = new Date(parts[0], parts[1] - 1, parts[2]);
+              return ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'][d.getDay()] || '';
+            })();
+            items.push({ z, myC, slotLabel, hrs, wd, earned: roundMoney(myC * rate) });
+          }
+        });
+
+        const totShifts = Math.round(items.reduce((s, it) => s + it.myC, 0) * 100) / 100;
+        const totHrs = Math.round(items.reduce((s, it) => s + it.hrs, 0) * 10) / 10;
+        const totEarned = roundMoney(items.reduce((s, it) => s + it.earned, 0));
+
+        const rowsHtml = items.length === 0
+          ? '<div class="py-8 text-center text-xs text-slate-500">За этот период отработанных смен нет</div>'
+          : items.map(it => `
+              <div class="p-2.5 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between gap-2 text-xs">
+                <div class="min-w-0">
+                  <div class="flex items-center gap-1.5 flex-wrap">
+                    <span class="font-extrabold text-white">${fmtShiftReportDate(it.z)}</span>
+                    ${it.wd ? `<span class="text-[11px] text-slate-400">(${it.wd})</span>` : ''}
+                    <span class="px-1.5 py-0.5 rounded bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 text-[10px] font-bold">${it.myC} см.</span>
+                    ${it.slotLabel ? `<span class="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-300 text-[10px] font-semibold">${it.slotLabel}</span>` : ''}
+                  </div>
+                  <div class="text-[11px] text-slate-400 mt-0.5">${fmtTime(it.z.openedAt)} → ${fmtTime(it.z.closedAt)}${it.hrs > 0 ? ' · ' + it.hrs + ' ч' : ''}</div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                  <span class="font-bold text-emerald-400">${fmtMoney(it.earned)}</span>
+                  <button type="button" data-as-view-z="${it.z.id}" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-300 text-[11px] font-semibold">Z-отчет</button>
+                </div>
+              </div>`).join('');
+
+        openModal(`Даты смен — ${adminName}`, `
+          <div class="flex flex-col gap-3">
+            <div class="flex items-center justify-between gap-2">
+              <div class="inline-flex items-center gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800">
+                <button type="button" id="as-tab-period" class="px-2.5 py-1 rounded-lg text-xs font-semibold transition ${!showAllTime ? 'bg-cyan-500 text-slate-950' : 'text-slate-400 hover:text-white'}">Выбранный период</button>
+                <button type="button" id="as-tab-all" class="px-2.5 py-1 rounded-lg text-xs font-semibold transition ${showAllTime ? 'bg-cyan-500 text-slate-950' : 'text-slate-400 hover:text-white'}">Всё время</button>
+              </div>
+              <span class="text-xs text-slate-400">Ставка: <strong class="text-white">${fmtMoney(rate)}</strong></span>
+            </div>
+            <div class="grid grid-cols-3 gap-2 bg-slate-950 border border-slate-800 rounded-xl p-2.5 text-center text-xs">
+              <div><div class="text-[10px] text-slate-400">Смен</div><div class="font-extrabold text-white text-sm">${totShifts}</div></div>
+              <div><div class="text-[10px] text-slate-400">Часов</div><div class="font-extrabold text-cyan-300 text-sm">${totHrs} ч</div></div>
+              <div><div class="text-[10px] text-slate-400">Начислено</div><div class="font-extrabold text-emerald-400 text-sm">${fmtMoney(totEarned)}</div></div>
+            </div>
+            <div id="as-shifts-list" class="flex flex-col gap-2 max-h-[48vh] overflow-y-auto pr-0.5">${rowsHtml}</div>
+          </div>
+        `);
+
+        document.getElementById('as-tab-period').addEventListener('click', () => openAdminShiftsModal(adminName, false));
+        document.getElementById('as-tab-all').addEventListener('click', () => openAdminShiftsModal(adminName, true));
+        document.getElementById('as-shifts-list').addEventListener('click', e => {
+          const btn = e.target.closest('[data-as-view-z]');
+          if (btn) openZReportModal(btn.dataset.asViewZ);
+        });
       }
 
       function openEditAdminRateModal(adminName) {
@@ -4559,6 +4651,8 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
         showToast('Ограничение снято — показаны все смены', 'info');
       });
       document.getElementById('payroll-staff-body').addEventListener('click', e => {
+        const shBtn = e.target.closest('[data-shifts-admin]');
+        if (shBtn) { openAdminShiftsModal(shBtn.dataset.shiftsAdmin, false); return; }
         const payBtn = e.target.closest('[data-pay-admin]');
         if (payBtn) { openPayrollOpModal('payout', payBtn.dataset.payAdmin, payBtn.dataset.payDue || ''); return; }
         const rateBtn = e.target.closest('[data-rate-admin]');

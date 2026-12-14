@@ -133,7 +133,7 @@
         </div>
         <div class="leading-tight">
           <div class="font-extrabold text-sm tracking-tight text-white flex items-center gap-1">
-            <span id="header-club-name">CyberBar</span> <span class="text-cyan-400">POS</span> <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">v2.26</span>
+            <span id="header-club-name">CyberBar</span> <span class="text-cyan-400">POS</span> <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">v2.27</span>
           </div>
           <div class="flex items-center gap-1.5 text-[11px] text-slate-400">
             <span id="cloud-status-dot" class="w-1.5 h-1.5 rounded-full bg-slate-500"></span>
@@ -1081,7 +1081,7 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
       let state = loadState();
 
       let ui = {
-        currentUser: loadSessionUser() || { role: 'owner', name: 'Владелец' },
+        currentUser: loadSessionUser() || { role: 'guest', name: 'Вход...' },
         pinBuffer: '',
         activeTab: 'shop',
         shopSearch: '',
@@ -4543,6 +4543,8 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
       document.getElementById('btn-show-qr').addEventListener('click', () => openQrModal());
       document.getElementById('btn-switch-user').addEventListener('click', () => {
         saveSessionUser(null);
+        ui.currentUser = { role: 'guest', name: 'Вход...' };
+        renderRoleVisibility();
         openAuthOverlay();
       });
       document.addEventListener('keydown', e => {
@@ -4982,7 +4984,7 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
       document.getElementById('shop-search').value = '';
       document.getElementById('wh-search').value = '';
       renderAll();
-      if (!loadSessionUser() && (isCloudConfigured() || state.settings.ownerPin !== '0000')) {
+      if (!loadSessionUser()) {
         openAuthOverlay();
       }
       if (isCloudConfigured()) {

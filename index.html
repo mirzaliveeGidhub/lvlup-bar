@@ -123,27 +123,25 @@
 
   <!-- Top Header -->
   <header class="sticky top-0 z-30 border-b border-slate-800/90 bg-slate-950/90 backdrop-blur-md">
-    <div class="max-w-7xl mx-auto px-3 sm:px-5 h-16 flex items-center justify-between gap-2 sm:gap-3">
-      <!-- Brand -->
+    <div class="max-w-7xl mx-auto px-3 sm:px-5 min-h-[68px] py-1.5 flex items-center justify-between gap-2 sm:gap-3">
+      <!-- Brand + Multi-Club Switcher stacked underneath -->
       <div class="flex items-center gap-2.5 shrink-0">
-        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-500 to-emerald-500 flex items-center justify-center shadow-lg shadow-cyan-500/20">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyan-500 to-emerald-500 flex items-center justify-center shadow-lg shadow-cyan-500/20 shrink-0">
           <i data-lucide="gamepad-2" class="w-5 h-5 text-slate-950"></i>
         </div>
-        <div class="leading-tight">
+        <div class="flex flex-col leading-tight gap-0.5">
           <div class="font-extrabold text-sm sm:text-base tracking-tight text-white flex items-center gap-1.5">
-            <span id="header-club-name">CyberBar</span> <span class="text-cyan-400">POS</span> <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">v2.25</span>
+            <span id="header-club-name">CyberBar</span> <span class="text-cyan-400">POS</span> <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">v2.29</span>
           </div>
-          <div class="flex items-center gap-1.5 text-[11px] text-slate-400">
+          <div id="club-switcher" class="super-owner-only inline-flex items-center self-start bg-slate-900 border border-slate-800 rounded-lg p-0.5 shrink-0" title="Переключение между клубами">
+            <button type="button" data-switch-club="main" class="club-sw-btn px-2 py-0.5 rounded-md text-[10px] font-bold transition">LvLup</button>
+            <button type="button" data-switch-club="bootcamp" class="club-sw-btn px-2 py-0.5 rounded-md text-[10px] font-bold transition">BootCamp</button>
+          </div>
+          <div class="flex items-center gap-1 text-[10px] text-slate-400">
             <span id="cloud-status-dot" class="w-1.5 h-1.5 rounded-full bg-slate-500"></span>
             <span id="cloud-status-text" class="hidden sm:inline">Локальный режим</span>
           </div>
         </div>
-      </div>
-
-      <!-- Multi-Club Switcher (Main Owner only) -->
-      <div id="club-switcher" class="super-owner-only inline-flex items-center bg-slate-900 border border-slate-800 rounded-xl p-0.5 shrink-0" title="Переключение между клубами">
-        <button type="button" data-switch-club="main" class="club-sw-btn px-2 sm:px-2.5 py-1 rounded-lg text-[11px] font-bold transition">LvLup</button>
-        <button type="button" data-switch-club="bootcamp" class="club-sw-btn px-2 sm:px-2.5 py-1 rounded-lg text-[11px] font-bold transition">BootCamp</button>
       </div>
 
       <!-- Navigation Tabs -->
@@ -1612,7 +1610,7 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
         if (shLbl) shLbl.textContent = `🎮 Выручка ${softName} (с)`;
         document.querySelectorAll('.club-sw-btn').forEach(btn => {
           const active = btn.dataset.switchClub === activeClubId;
-          btn.className = 'club-sw-btn px-2 sm:px-2.5 py-1 rounded-lg text-[11px] font-bold transition ' + (
+          btn.className = 'club-sw-btn px-2 py-0.5 rounded-md text-[10px] font-bold transition ' + (
             active
               ? 'bg-cyan-500 text-slate-950 shadow'
               : 'text-slate-400 hover:text-white'

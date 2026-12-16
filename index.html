@@ -92,30 +92,53 @@
         <p class="text-xs text-slate-400 mt-1">Введите ПИН-код сотрудника или владельца</p>
       </div>
 
-      <!-- PIN Dots -->
-      <div class="flex justify-center gap-3 mb-4" id="pin-dots">
-        <span class="w-3.5 h-3.5 rounded-full border border-slate-600 bg-slate-950 transition"></span>
-        <span class="w-3.5 h-3.5 rounded-full border border-slate-600 bg-slate-950 transition"></span>
-        <span class="w-3.5 h-3.5 rounded-full border border-slate-600 bg-slate-950 transition"></span>
-        <span class="w-3.5 h-3.5 rounded-full border border-slate-600 bg-slate-950 transition"></span>
-      </div>
-      <div id="auth-error" class="text-center text-xs text-rose-400 h-4 mb-3 font-medium"></div>
+      <div id="auth-pin-step">
+        <!-- PIN Dots -->
+        <div class="flex justify-center gap-3 mb-4" id="pin-dots">
+          <span class="w-3.5 h-3.5 rounded-full border border-slate-600 bg-slate-950 transition"></span>
+          <span class="w-3.5 h-3.5 rounded-full border border-slate-600 bg-slate-950 transition"></span>
+          <span class="w-3.5 h-3.5 rounded-full border border-slate-600 bg-slate-950 transition"></span>
+          <span class="w-3.5 h-3.5 rounded-full border border-slate-600 bg-slate-950 transition"></span>
+        </div>
+        <div id="auth-error" class="text-center text-xs text-rose-400 h-4 mb-3 font-medium"></div>
 
-      <!-- Numpad -->
-      <div class="grid grid-cols-3 gap-2 mb-4" id="pin-pad">
-        <button data-pin="1" class="py-3 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-lg font-bold text-white transition">1</button>
-        <button data-pin="2" class="py-3 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-lg font-bold text-white transition">2</button>
-        <button data-pin="3" class="py-3 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-lg font-bold text-white transition">3</button>
-        <button data-pin="4" class="py-3 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-lg font-bold text-white transition">4</button>
-        <button data-pin="5" class="py-3 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-lg font-bold text-white transition">5</button>
-        <button data-pin="6" class="py-3 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-lg font-bold text-white transition">6</button>
-        <button data-pin="7" class="py-3 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-lg font-bold text-white transition">7</button>
-        <button data-pin="8" class="py-3 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-lg font-bold text-white transition">8</button>
-        <button data-pin="9" class="py-3 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-lg font-bold text-white transition">9</button>
-        <button data-pin="clear" class="py-3 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-xs font-semibold text-slate-400 transition">Сброс</button>
-        <button data-pin="0" class="py-3 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-lg font-bold text-white transition">0</button>
-        <button data-pin="back" class="py-3 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-sm font-bold text-slate-300 transition">⌫</button>
+        <!-- Numpad -->
+        <div class="grid grid-cols-3 gap-2 mb-4" id="pin-pad">
+          <button data-pin="1" class="py-3 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-lg font-bold text-white transition">1</button>
+          <button data-pin="2" class="py-3 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-lg font-bold text-white transition">2</button>
+          <button data-pin="3" class="py-3 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-lg font-bold text-white transition">3</button>
+          <button data-pin="4" class="py-3 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-lg font-bold text-white transition">4</button>
+          <button data-pin="5" class="py-3 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-lg font-bold text-white transition">5</button>
+          <button data-pin="6" class="py-3 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-lg font-bold text-white transition">6</button>
+          <button data-pin="7" class="py-3 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-lg font-bold text-white transition">7</button>
+          <button data-pin="8" class="py-3 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-lg font-bold text-white transition">8</button>
+          <button data-pin="9" class="py-3 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-lg font-bold text-white transition">9</button>
+          <button data-pin="clear" class="py-3 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-xs font-semibold text-slate-400 transition">Сброс</button>
+          <button data-pin="0" class="py-3 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-lg font-bold text-white transition">0</button>
+          <button data-pin="back" class="py-3 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-800 text-sm font-bold text-slate-300 transition">⌫</button>
+        </div>
       </div>
+
+      <!-- Telegram 2FA Step (Owner only) -->
+      <form id="auth-2fa-step" class="hidden flex-col gap-3">
+        <div class="p-3 rounded-xl bg-sky-500/10 border border-sky-500/30 text-center">
+          <div class="text-xs font-bold text-sky-400">🔐 Подтверждение через Telegram</div>
+          <div id="auth-2fa-hint" class="text-[11px] text-slate-400 mt-1">6-значный код отправлен в Telegram владельца</div>
+        </div>
+        <div>
+          <input id="auth-2fa-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000" class="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-center text-2xl font-extrabold font-mono tracking-[0.35em] text-white focus:outline-none focus:border-cyan-500" />
+          <div id="auth-2fa-error" class="text-center text-xs text-rose-400 min-h-[16px] mt-1.5 font-medium"></div>
+        </div>
+        <label class="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer select-none">
+          <input id="auth-2fa-remember" type="checkbox" class="rounded border-slate-700 bg-slate-950 text-cyan-500 focus:ring-0" />
+          <span>Запомнить это устройство на 30 дней (только для личного телефона)</span>
+        </label>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition">Подтвердить вход</button>
+        <div class="flex items-center justify-between gap-2 pt-1">
+          <button type="button" id="btn-2fa-back" class="text-xs text-slate-400 hover:text-white font-semibold transition">← Назад к ПИН</button>
+          <button type="button" id="btn-2fa-resend" class="text-xs text-cyan-400 hover:text-cyan-300 font-semibold transition">Отправить код ещё раз</button>
+        </div>
+      </form>
 
 
     </div>
@@ -131,7 +154,7 @@
         </div>
         <div class="flex flex-col leading-tight gap-0.5">
           <div class="font-extrabold text-sm sm:text-base tracking-tight text-white flex items-center gap-1.5">
-            <span id="header-club-name">CyberBar</span> <span class="text-cyan-400">POS</span> <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">v2.37</span>
+            <span id="header-club-name">CyberBar</span> <span class="text-cyan-400">POS</span> <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">v2.38</span>
           </div>
           <div id="club-switcher" class="super-owner-only inline-flex items-center self-start bg-slate-900 border border-slate-800 rounded-lg p-0.5 shrink-0" title="Переключение между клубами">
             <button type="button" data-switch-club="main" class="club-sw-btn px-2 py-0.5 rounded-md text-[10px] font-bold transition">LvLup</button>
@@ -826,6 +849,18 @@
             <span>Разрешить админам переносить товар «Склад ↔ Магазин» (в обе стороны)</span>
           </label>
 
+          <div class="p-3 rounded-xl bg-slate-950/70 border border-sky-500/30 flex flex-col gap-2">
+            <label class="inline-flex items-center gap-2.5 text-xs text-slate-200 font-semibold cursor-pointer">
+              <input id="set-owner-2fa" type="checkbox" class="rounded border-slate-700 bg-slate-900 text-sky-500 focus:ring-0" />
+              <span>🔐 Вход владельца по одноразовому коду в Telegram (2FA)</span>
+            </label>
+            <div class="text-[11px] text-slate-400">После ввода ПИН владельца бот пришлёт 6-значный код в Telegram. Личный телефон можно запомнить на 30 дней. Работает, когда подключён Telegram-бот.</div>
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <span id="set-2fa-trust-status" class="text-[11px] text-slate-400"></span>
+              <button type="button" id="btn-2fa-forget-device" class="hidden px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-rose-500/20 border border-slate-700 text-[11px] font-semibold text-rose-400 transition">Забыть это устройство</button>
+            </div>
+          </div>
+
           <button id="btn-save-general" class="self-start px-4 py-2 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-bold text-xs transition">Сохранить общие настройки</button>
 
           <!-- Admins List -->
@@ -1089,6 +1124,7 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
             bootcampOwnerName: shared.bootcampOwnerName || 'Владелец BootCamp',
             bootcampOwnerPin: shared.bootcampOwnerPin || '',
             allowAdminTransfer: false,
+            owner2faEnabled: false,
             payrollStartAt: '',
             qrCodes: {},
             admins: [
@@ -1115,6 +1151,7 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
       let ui = {
         currentUser: loadSessionUser() || { role: 'owner', name: 'Владелец' },
         pinBuffer: '',
+        pending2fa: null,
         activeTab: 'shop',
         shopSearch: '',
         shopCategory: 'all',
@@ -1510,15 +1547,112 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
         }
       }
 
-      // ==================== AUTH / PIN ====================
-      function openAuthOverlay() {
+      // ==================== AUTH / PIN + TELEGRAM 2FA ====================
+      const TRUSTED_2FA_KEY = 'cyberbar_2fa_trust_v1';
+      const TRUSTED_2FA_TTL_MS = 30 * 24 * 60 * 60 * 1000; // 30 days
+
+      function getTrusted2faMap() {
+        try {
+          const raw = localStorage.getItem(TRUSTED_2FA_KEY);
+          const parsed = raw ? JSON.parse(raw) : {};
+          return (parsed && typeof parsed === 'object') ? parsed : {};
+        } catch (e) { return {}; }
+      }
+
+      function getOwner2faKey(userObj) {
+        return userObj && userObj.lockedClub ? `owner_${userObj.lockedClub}` : 'owner_main';
+      }
+
+      function getTrusted2faExpiry(ownerKey) {
+        const map = getTrusted2faMap();
+        const exp = Number(map[ownerKey]) || 0;
+        return exp > Date.now() ? exp : 0;
+      }
+
+      function isDeviceTrustedForOwner(userObj) {
+        return getTrusted2faExpiry(getOwner2faKey(userObj)) > Date.now();
+      }
+
+      function trustDeviceForOwner(userObj) {
+        try {
+          const map = getTrusted2faMap();
+          map[getOwner2faKey(userObj)] = Date.now() + TRUSTED_2FA_TTL_MS;
+          localStorage.setItem(TRUSTED_2FA_KEY, JSON.stringify(map));
+        } catch (e) {}
+      }
+
+      function clearTrusted2faDevice() {
+        try { localStorage.removeItem(TRUSTED_2FA_KEY); } catch (e) {}
+      }
+
+      function showAuthPinStep() {
+        ui.pending2fa = null;
         ui.pinBuffer = '';
-        document.getElementById('auth-error').textContent = '';
-        document.getElementById('auth-club-title').textContent = (state.settings.clubName || 'CyberBar') + ' POS';
+        const pinStep = document.getElementById('auth-pin-step');
+        const twoFaStep = document.getElementById('auth-2fa-step');
+        if (pinStep) pinStep.classList.remove('hidden');
+        if (twoFaStep) { twoFaStep.classList.add('hidden'); twoFaStep.classList.remove('flex'); }
+        const errEl = document.getElementById('auth-error');
+        if (errEl) errEl.textContent = '';
         renderPinDots();
+      }
 
+      function completeOwnerLogin(userObj, toastMsg) {
+        ui.pending2fa = null;
+        ui.currentUser = userObj;
+        saveSessionUser(ui.currentUser);
+        closeAuthOverlay();
+        renderAll();
+        showToast(toastMsg, 'success');
+        if (isCloudConfigured()) pullFromSupabase(false);
+      }
 
+      async function startOwner2faChallenge(userObj, toastMsg) {
+        const code = String(Math.floor(100000 + Math.random() * 900000));
+        ui.pending2fa = {
+          userObj,
+          toastMsg,
+          code,
+          expiresAt: Date.now() + 5 * 60 * 1000,
+          attempts: 0,
+          lastSentAt: Date.now()
+        };
 
+        const pinStep = document.getElementById('auth-pin-step');
+        const twoFaStep = document.getElementById('auth-2fa-step');
+        const codeInp = document.getElementById('auth-2fa-code');
+        const errEl = document.getElementById('auth-2fa-error');
+        const hintEl = document.getElementById('auth-2fa-hint');
+        const remCb = document.getElementById('auth-2fa-remember');
+
+        if (pinStep) pinStep.classList.add('hidden');
+        if (twoFaStep) { twoFaStep.classList.remove('hidden'); twoFaStep.classList.add('flex'); }
+        if (codeInp) { codeInp.value = ''; setTimeout(() => codeInp.focus(), 60); }
+        if (errEl) errEl.textContent = '';
+        if (remCb) remCb.checked = false;
+        if (hintEl) hintEl.textContent = `Отправляем 6-значный код в Telegram (${userObj.name})...`;
+
+        const clubLabel = state.settings.clubName || (activeClubId === 'main' ? 'LvLup' : 'BootCamp');
+        const msg =
+          `<b>🔐 КОД ВХОДА ВЛАДЕЛЬЦА — ${escapeHtml(clubLabel)}</b>\n` +
+          `👤 Профиль: ${escapeHtml(userObj.name)}\n` +
+          `🔢 Одноразовый код: <code>${code}</code>\n` +
+          `⏱ Действует 5 минут. Если входите не вы — срочно смените ПИН владельца!`;
+
+        const sent = await sendTelegram(msg, false);
+        if (hintEl) {
+          hintEl.textContent = sent
+            ? `Код отправлен в Telegram-бот «${clubLabel}» для ${userObj.name} (действует 5 мин)`
+            : 'Не удалось отправить код в Telegram. Проверьте интернет или нажмите «Отправить код ещё раз».';
+        }
+        if (!sent && errEl) {
+          errEl.textContent = 'Ошибка отправки в Telegram';
+        }
+      }
+
+      function openAuthOverlay() {
+        document.getElementById('auth-club-title').textContent = (state.settings.clubName || 'CyberBar') + ' POS';
+        showAuthPinStep();
         const ov = document.getElementById('auth-overlay');
         ov.classList.remove('hidden');
         ov.classList.add('flex');
@@ -1526,6 +1660,7 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
       }
 
       function closeAuthOverlay() {
+        ui.pending2fa = null;
         const ov = document.getElementById('auth-overlay');
         ov.classList.add('hidden');
         ov.classList.remove('flex');
@@ -1543,12 +1678,13 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
 
       function tryLoginWithPin(pin) {
         if (pin === state.settings.ownerPin) {
-          ui.currentUser = { role: 'owner', name: 'Владелец' };
-          saveSessionUser(ui.currentUser);
-          closeAuthOverlay();
-          renderAll();
-          showToast('Вход выполнен: Владелец (полный доступ)', 'success');
-          if (isCloudConfigured()) pullFromSupabase(false);
+          const ownerUser = { role: 'owner', name: 'Владелец' };
+          const toastMsg = 'Вход выполнен: Владелец (полный доступ)';
+          if (state.settings.owner2faEnabled && isTelegramConfigured() && !isDeviceTrustedForOwner(ownerUser)) {
+            startOwner2faChallenge(ownerUser, toastMsg);
+            return;
+          }
+          completeOwnerLogin(ownerUser, toastMsg);
           return;
         }
         const sharedCreds = loadSharedCloudCreds();
@@ -1564,12 +1700,13 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
             ui.whShowArchived = false;
             state = loadState('bootcamp');
           }
-          ui.currentUser = { role: 'owner', name: bcOwnerName || 'Владелец BootCamp', lockedClub: 'bootcamp' };
-          saveSessionUser(ui.currentUser);
-          closeAuthOverlay();
-          renderAll();
-          showToast(`Вход выполнен: ${ui.currentUser.name} (только BootCamp)`, 'success');
-          if (isCloudConfigured()) pullFromSupabase(false);
+          const bcUser = { role: 'owner', name: bcOwnerName || 'Владелец BootCamp', lockedClub: 'bootcamp' };
+          const toastMsg = `Вход выполнен: ${bcUser.name} (только BootCamp)`;
+          if (state.settings.owner2faEnabled && isTelegramConfigured() && !isDeviceTrustedForOwner(bcUser)) {
+            startOwner2faChallenge(bcUser, toastMsg);
+            return;
+          }
+          completeOwnerLogin(bcUser, toastMsg);
           return;
         }
         const adm = state.settings.admins.find(a => a.pin === pin);
@@ -3087,6 +3224,23 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
         if (bcNameEl) bcNameEl.value = s.bootcampOwnerName || sharedC.bootcampOwnerName || 'Владелец BootCamp';
         if (bcPinEl) bcPinEl.value = (s.bootcampOwnerPin !== undefined ? s.bootcampOwnerPin : (sharedC.bootcampOwnerPin || ''));
         document.getElementById('set-admin-transfer').checked = !!s.allowAdminTransfer;
+        const twoFaCb = document.getElementById('set-owner-2fa');
+        if (twoFaCb) twoFaCb.checked = !!s.owner2faEnabled;
+        const trustStatusEl = document.getElementById('set-2fa-trust-status');
+        const forgetBtn = document.getElementById('btn-2fa-forget-device');
+        if (trustStatusEl) {
+          const expTs = getTrusted2faExpiry(getOwner2faKey(ui.currentUser));
+          if (expTs > Date.now()) {
+            const dStr = new Date(expTs).toLocaleDateString('ru-RU');
+            trustStatusEl.textContent = `Это устройство запомнено до ${dStr} (вход без кода)`;
+            trustStatusEl.className = 'text-[11px] text-emerald-400 font-semibold';
+            if (forgetBtn) forgetBtn.classList.remove('hidden');
+          } else {
+            trustStatusEl.textContent = 'Это устройство не запомнено (при входе владельца запросит код)';
+            trustStatusEl.className = 'text-[11px] text-slate-400';
+            if (forgetBtn) forgetBtn.classList.add('hidden');
+          }
+        }
         document.getElementById('set-sb-url').value = s.supabaseUrl || '';
         document.getElementById('set-sb-key').value = s.supabaseKey || '';
         document.getElementById('set-tg-token').value = s.tgToken || '';
@@ -5077,9 +5231,50 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
         saveSessionUser(null);
         openAuthOverlay();
       });
+      document.getElementById('btn-2fa-back')?.addEventListener('click', showAuthPinStep);
+      document.getElementById('btn-2fa-resend')?.addEventListener('click', () => {
+        if (!ui.pending2fa) return;
+        const elapsed = Date.now() - (ui.pending2fa.lastSentAt || 0);
+        if (elapsed < 15000) {
+          const left = Math.ceil((15000 - elapsed) / 1000);
+          showToast(`Подождите ${left} сек перед повторной отправкой`, 'info');
+          return;
+        }
+        startOwner2faChallenge(ui.pending2fa.userObj, ui.pending2fa.toastMsg);
+      });
+      document.getElementById('auth-2fa-step')?.addEventListener('submit', e => {
+        e.preventDefault();
+        if (!ui.pending2fa) return;
+        const errEl = document.getElementById('auth-2fa-error');
+        const entered = (document.getElementById('auth-2fa-code')?.value || '').replace(/\s+/g, '');
+        if (Date.now() > ui.pending2fa.expiresAt) {
+          if (errEl) errEl.textContent = 'Срок действия кода истёк. Нажмите «Отправить код ещё раз».';
+          return;
+        }
+        if (ui.pending2fa.attempts >= 5) {
+          if (errEl) errEl.textContent = 'Слишком много попыток. Запросите новый код.';
+          return;
+        }
+        if (entered !== ui.pending2fa.code) {
+          ui.pending2fa.attempts++;
+          if (errEl) errEl.textContent = `Неверный код (попытка ${ui.pending2fa.attempts} из 5)`;
+          return;
+        }
+        if (document.getElementById('auth-2fa-remember')?.checked) {
+          trustDeviceForOwner(ui.pending2fa.userObj);
+        }
+        completeOwnerLogin(ui.pending2fa.userObj, `${ui.pending2fa.toastMsg} · 2FA ✓`);
+      });
+      document.getElementById('btn-2fa-forget-device')?.addEventListener('click', () => {
+        clearTrusted2faDevice();
+        renderSettings();
+        showToast('Устройство удалено из доверенных — при следующем входе потребуется код из Telegram', 'info');
+      });
+
       document.addEventListener('keydown', e => {
         const ov = document.getElementById('auth-overlay');
         if (!ov || ov.classList.contains('hidden')) return;
+        if (ui.pending2fa) return;
         if (/^[0-9]$/.test(e.key) && ui.pinBuffer.length < 4) {
           document.getElementById('auth-error').textContent = '';
           ui.pinBuffer += e.key;
@@ -5394,6 +5589,15 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
         }
         state.settings.clubName = clubName;
         state.settings.allowAdminTransfer = document.getElementById('set-admin-transfer').checked;
+        const twoFaChecked = !!document.getElementById('set-owner-2fa')?.checked;
+        if (twoFaChecked && !isTelegramConfigured()) {
+          showToast('Сначала настройте Telegram-бот (Token и Chat ID), чтобы включить 2FA', 'error');
+          const cb = document.getElementById('set-owner-2fa');
+          if (cb) cb.checked = false;
+          state.settings.owner2faEnabled = false;
+        } else {
+          state.settings.owner2faEnabled = twoFaChecked;
+        }
         saveState();
         renderAll();
         showToast('Общие настройки сохранены', 'success');

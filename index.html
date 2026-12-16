@@ -131,7 +131,7 @@
         </div>
         <div class="flex flex-col leading-tight gap-0.5">
           <div class="font-extrabold text-sm sm:text-base tracking-tight text-white flex items-center gap-1.5">
-            <span id="header-club-name">CyberBar</span> <span class="text-cyan-400">POS</span> <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">v2.36</span>
+            <span id="header-club-name">CyberBar</span> <span class="text-cyan-400">POS</span> <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">v2.37</span>
           </div>
           <div id="club-switcher" class="super-owner-only inline-flex items-center self-start bg-slate-900 border border-slate-800 rounded-lg p-0.5 shrink-0" title="Переключение между клубами">
             <button type="button" data-switch-club="main" class="club-sw-btn px-2 py-0.5 rounded-md text-[10px] font-bold transition">LvLup</button>
@@ -456,6 +456,15 @@
           </div>
         </div>
 
+        <!-- 1.5 Received from Previous Shift (if any) -->
+        <div id="rev-received-banner" class="hidden bg-violet-500/10 border border-violet-500/30 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div class="font-bold text-violet-300 flex items-center gap-1.5">
+            <span>🤝 Принято от предыдущей смены</span>
+            <span id="rev-received-from" class="text-slate-300 font-normal"></span>
+          </div>
+          <div id="rev-received-amounts" class="font-extrabold text-white"></div>
+        </div>
+
         <!-- 2. Unified Single Cash Register (Bills & Coins SEPARATE) -->
         <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3.5 flex flex-col gap-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
@@ -487,6 +496,30 @@
             <label for="rev-expense-note" class="block text-[11px] text-slate-400 mb-1">Комментарий к расходам (на что потратили)</label>
             <input id="rev-expense-note" type="text" placeholder="Например: салфетки, стаканчики, доставка..." class="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none focus:border-rose-500" />
           </div>
+        </div>
+
+        <!-- 2.5 Handover to Next Shift (Cash + Beznal) -->
+        <div class="bg-slate-950/80 border border-violet-500/30 rounded-xl p-3.5 flex flex-col gap-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="text-xs font-bold text-white flex items-center gap-1.5">
+              <span>🤝 Передача денег следующей смене (нал и безнал)</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button type="button" id="btn-handover-all" class="px-2.5 py-1 rounded-lg bg-violet-500/20 hover:bg-violet-500/30 border border-violet-500/40 text-violet-300 text-[11px] font-bold transition">Передать всю кассу</button>
+              <button type="button" id="btn-handover-clear" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-semibold transition">0</button>
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label for="rev-handover-cash" class="block text-[11px] text-slate-400 mb-1">💵 Передаю след. смене — Наличные (с)</label>
+              <input id="rev-handover-cash" type="number" step="any" min="0" placeholder="0" class="rev-calc-inp w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm font-bold text-white focus:outline-none focus:border-violet-500" />
+            </div>
+            <div>
+              <label for="rev-handover-beznal" class="block text-[11px] text-slate-400 mb-1">💳 Передаю след. смене — Безнал / Карта-QR (с)</label>
+              <input id="rev-handover-beznal" type="number" step="any" min="0" placeholder="0" class="rev-calc-inp w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-sm font-bold text-white focus:outline-none focus:border-violet-500" />
+            </div>
+          </div>
+          <div id="rev-handover-summary" class="text-[11px] text-slate-400">Если кассу сдаёте владельцу — оставьте 0. Если передаёте следующему админу — укажите суммы выше.</div>
         </div>
 
         <!-- Showcase Items Audit -->
@@ -1049,6 +1082,7 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
           shifts: [],
           payrollOps: [],
           lastCoins: 0,
+          pendingHandover: { cash: 0, beznal: 0, fromAdmin: '', closedAt: '' },
           settings: {
             clubName: clubMeta.defaultName || 'CyberBar',
             ownerPin: shared.ownerPin || '0000',
@@ -1941,23 +1975,61 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
         if (!state.activeShift) {
           revPanel.classList.add('hidden');
           revPanel.classList.remove('flex');
+          const ho = state.pendingHandover && typeof state.pendingHandover === 'object'
+            ? state.pendingHandover
+            : { cash: 0, beznal: 0, fromAdmin: '', closedAt: '' };
+          const hoCash = roundMoney(Number(ho.cash) || 0);
+          const hoBeznal = roundMoney(Number(ho.beznal) || 0);
+          const hoTotal = roundMoney(hoCash + hoBeznal);
+          const hasHandover = hoTotal > 0;
+
           card.innerHTML = `
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-              <div>
-                <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-semibold mb-2">
-                  Смена закрыта
-                </div>
-                <h2 class="text-lg font-extrabold text-white">Откройте смену перед началом работы</h2>
-                <p class="text-xs text-slate-400 mt-1">Укажите сумму размена в кассе — система привяжет все продажи к текущему сотруднику (${escapeHtml(ui.currentUser.name)}) и сверит кассу при закрытии.</p>
-              </div>
-              <form id="form-open-shift" class="flex flex-wrap items-end gap-2 shrink-0">
+            <div class="flex flex-col gap-4">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                  <label class="block text-[11px] text-slate-400 mb-1">🪙 Монеты в кассе${isOwner() ? '' : ' 🔒'}</label>
-                  <input id="open-shift-cash" type="number" step="any" min="0" value="${Number(state.lastCoins) || 0}" ${isOwner() ? '' : 'readonly disabled'} required class="w-40 px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm font-bold text-white ${isOwner() ? 'focus:outline-none focus:border-emerald-500' : 'opacity-75 cursor-not-allowed'}" />
+                  <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs font-semibold mb-2">
+                    Смена закрыта
+                  </div>
+                  <h2 class="text-lg font-extrabold text-white">Откройте смену перед началом работы</h2>
+                  <p class="text-xs text-slate-400 mt-1">Проверьте размен и переданную кассу от предыдущей смены — система привяжет все продажи к сотруднику (${escapeHtml(ui.currentUser.name)}) и сверит кассу при закрытии.</p>
                 </div>
-                ${isOwner() ? `<button type="button" id="btn-save-last-coins" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs sm:text-sm transition" title="Исправить остаток монет без открытия смены">Сохранить монеты</button>` : ''}
-                <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition">Открыть смену</button>
-              </form>
+                <form id="form-open-shift" class="flex flex-wrap items-end gap-2 shrink-0">
+                  <div>
+                    <label class="block text-[11px] text-slate-400 mb-1">🪙 Монеты в кассе${isOwner() ? '' : ' 🔒'}</label>
+                    <input id="open-shift-cash" type="number" step="any" min="0" value="${Number(state.lastCoins) || 0}" ${isOwner() ? '' : 'readonly disabled'} required class="w-40 px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm font-bold text-white ${isOwner() ? 'focus:outline-none focus:border-emerald-500' : 'opacity-75 cursor-not-allowed'}" />
+                  </div>
+                  ${isOwner() ? `<button type="button" id="btn-save-last-coins" class="px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs sm:text-sm transition" title="Исправить остаток монет без открытия смены">Сохранить монеты</button>` : ''}
+                  <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition">${hasHandover ? 'Принять кассу и открыть смену' : 'Открыть смену'}</button>
+                </form>
+              </div>
+              ${hasHandover ? `
+              <div class="p-3.5 rounded-xl bg-violet-500/10 border border-violet-500/40 flex flex-col gap-2.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="text-xs sm:text-sm font-bold text-violet-300">
+                    🤝 Передано от предыдущей смены${ho.fromAdmin ? ` (${escapeHtml(ho.fromAdmin)}${ho.closedAt ? ' · ' + fmtTime(ho.closedAt) : ''})` : ''} — пересчитайте при приёме:
+                  </div>
+                  ${isOwner() ? `<button type="button" id="btn-clear-pending-handover" class="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 border border-rose-500/30 text-rose-400 text-[11px] font-bold transition">Сбросить передачу (забрал владелец)</button>` : ''}
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                  <div class="p-2.5 rounded-xl bg-slate-950/90 border border-slate-800">
+                    <div class="text-[11px] text-slate-400">💵 Наличные</div>
+                    <div class="text-base sm:text-lg font-extrabold text-emerald-400 mt-0.5">${fmtMoney(hoCash)}</div>
+                  </div>
+                  <div class="p-2.5 rounded-xl bg-slate-950/90 border border-slate-800">
+                    <div class="text-[11px] text-slate-400">💳 Безнал (Карта/QR)</div>
+                    <div class="text-base sm:text-lg font-extrabold text-cyan-300 mt-0.5">${fmtMoney(hoBeznal)}</div>
+                  </div>
+                  <div class="p-2.5 rounded-xl bg-slate-950/90 border border-slate-800">
+                    <div class="text-[11px] text-slate-400">🪙 Монеты (размен)</div>
+                    <div class="text-base sm:text-lg font-extrabold text-amber-400 mt-0.5">${fmtMoney(Number(state.lastCoins) || 0)}</div>
+                  </div>
+                  <div class="p-2.5 rounded-xl bg-slate-950/90 border border-violet-500/40">
+                    <div class="text-[11px] text-slate-400">📊 Итого принято</div>
+                    <div class="text-base sm:text-lg font-extrabold text-white mt-0.5">${fmtMoney(hoTotal)}</div>
+                    <div class="text-[10px] text-slate-500">Нал + Безнал (без монет)</div>
+                  </div>
+                </div>
+              </div>` : ''}
             </div>`;
           const saveCoinsBtn = document.getElementById('btn-save-last-coins');
           if (saveCoinsBtn) {
@@ -1970,6 +2042,16 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
               showToast(`Остаток монет в кассе обновлён: ${fmtMoney(newCoins)}`, 'success');
             });
           }
+          const clearHoBtn = document.getElementById('btn-clear-pending-handover');
+          if (clearHoBtn) {
+            clearHoBtn.addEventListener('click', () => {
+              if (!isOwner()) return;
+              state.pendingHandover = { cash: 0, beznal: 0, fromAdmin: '', closedAt: '' };
+              saveState();
+              renderAll();
+              showToast('Передача от предыдущей смены сброшена (0 с)', 'info');
+            });
+          }
           document.getElementById('form-open-shift').addEventListener('submit', e => {
             e.preventDefault();
             const startCash = isOwner() ? roundMoney(Math.max(0, parseFloat(document.getElementById('open-shift-cash').value) || 0)) : (Number(state.lastCoins) || 0);
@@ -1978,11 +2060,20 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
               id: 'sh_' + Date.now(),
               openedAt: new Date().toISOString(),
               openedBy: ui.currentUser.name,
-              startCash
+              startCash,
+              receivedCash: hoCash,
+              receivedBeznal: hoBeznal,
+              receivedFrom: hasHandover ? (ho.fromAdmin || '') : ''
             };
+            state.pendingHandover = { cash: 0, beznal: 0, fromAdmin: '', closedAt: '' };
             saveState();
             renderAll();
-            showToast(`Смена открыта (${ui.currentUser.name}, размен ${fmtMoney(startCash)})`, 'success');
+            showToast(
+              hasHandover
+                ? `Смена открыта (${ui.currentUser.name}). Принято от пред. смены: Нал ${fmtMoney(hoCash)}, Безнал ${fmtMoney(hoBeznal)}`
+                : `Смена открыта (${ui.currentUser.name}, размен ${fmtMoney(startCash)})`,
+              'success'
+            );
           });
         } else {
           const sh = state.activeShift;
@@ -2014,6 +2105,17 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
                 </button>
               </div>
             </div>
+            ${((Number(sh.receivedCash) || 0) > 0 || (Number(sh.receivedBeznal) || 0) > 0) ? `
+            <div class="mt-3 p-3 rounded-xl bg-violet-500/10 border border-violet-500/30 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div class="font-bold text-violet-300">
+                🤝 Принято от предыдущей смены${sh.receivedFrom ? ` (${escapeHtml(sh.receivedFrom)})` : ''}:
+              </div>
+              <div class="flex flex-wrap items-center gap-3 font-bold">
+                <span class="text-emerald-400">💵 Нал: ${fmtMoney(Number(sh.receivedCash) || 0)}</span>
+                <span class="text-cyan-300">💳 Безнал: ${fmtMoney(Number(sh.receivedBeznal) || 0)}</span>
+                <span class="text-white">Итого: ${fmtMoney((Number(sh.receivedCash) || 0) + (Number(sh.receivedBeznal) || 0))}</span>
+              </div>
+            </div>` : ''}
             ${isOwner() ? `
             <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-4">
               <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-3">
@@ -2057,6 +2159,10 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
             document.getElementById('rev-club-expense').value = '';
             document.getElementById('rev-expense-note').value = '';
             document.getElementById('rev-gameclass-total').value = '';
+            const hoCashEl = document.getElementById('rev-handover-cash');
+            const hoBezEl = document.getElementById('rev-handover-beznal');
+            if (hoCashEl) hoCashEl.value = '';
+            if (hoBezEl) hoBezEl.value = '';
             const openHours = (Date.now() - new Date(sh.openedAt).getTime()) / 3600000;
             const scSel = document.getElementById('rev-shifts-count');
             const scHint = document.getElementById('rev-shifts-hint');
@@ -2154,20 +2260,50 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
         const sales = getCurrentShiftSales();
         const barRevenue = sales.reduce((s, l) => s + l.total, 0);
         const startCoins = Number(state.activeShift.startCash) || 0;
+        const receivedCash = roundMoney(Number(state.activeShift.receivedCash) || 0);
+        const receivedBeznal = roundMoney(Number(state.activeShift.receivedBeznal) || 0);
+        const receivedTotal = roundMoney(receivedCash + receivedBeznal);
         const actualCash = parseFloat(document.getElementById('rev-actual-cash').value) || 0;
         const actualBeznal = parseFloat(document.getElementById('rev-actual-beznal').value) || 0;
         const coinsNext = parseFloat(document.getElementById('rev-coins-next').value) || 0;
         const expense = parseFloat(document.getElementById('rev-club-expense').value) || 0;
         const gameclassTotal = parseFloat(document.getElementById('rev-gameclass-total').value) || 0;
+        const handoverCash = roundMoney(Math.max(0, parseFloat(document.getElementById('rev-handover-cash')?.value) || 0));
+        const handoverBeznal = roundMoney(Math.max(0, parseFloat(document.getElementById('rev-handover-beznal')?.value) || 0));
+        const handoverTotal = roundMoney(handoverCash + handoverBeznal);
+
+        const recBanner = document.getElementById('rev-received-banner');
+        if (recBanner) {
+          if (receivedTotal > 0) {
+            recBanner.classList.remove('hidden');
+            const rf = document.getElementById('rev-received-from');
+            const ra = document.getElementById('rev-received-amounts');
+            if (rf) rf.textContent = state.activeShift.receivedFrom ? `(${state.activeShift.receivedFrom})` : '';
+            if (ra) ra.textContent = `Нал ${fmtMoney(receivedCash)} + Безнал ${fmtMoney(receivedBeznal)} = ${fmtMoney(receivedTotal)}`;
+          } else {
+            recBanner.classList.add('hidden');
+          }
+        }
+
+        const hoSummary = document.getElementById('rev-handover-summary');
+        if (hoSummary) {
+          if (handoverTotal > 0) {
+            const ownerCashLeft = roundMoney(Math.max(0, actualCash - handoverCash));
+            hoSummary.innerHTML = `<span class="text-violet-300 font-semibold">Передаётся след. смене: Нал ${fmtMoney(handoverCash)} + Безнал ${fmtMoney(handoverBeznal)} = ${fmtMoney(handoverTotal)}</span>` +
+              (actualCash > 0 ? ` · <span class="text-emerald-400 font-semibold">Владельцу (нал): ${fmtMoney(ownerCashLeft)}</span>` : '');
+          } else {
+            hoSummary.textContent = 'Если кассу сдаёте владельцу — оставьте 0. Если передаёте следующему админу — укажите суммы выше.';
+          }
+        }
 
         const actualTotal = roundMoney(actualCash + actualBeznal + coinsNext);
-        const expectedTotal = roundMoney(gameclassTotal + barRevenue - expense);
+        const expectedTotal = roundMoney(gameclassTotal + barRevenue + receivedTotal - expense);
         const cashDiff = roundMoney(actualTotal - expectedTotal);
 
         document.getElementById('rev-actual-total-label').textContent = fmtMoney(actualTotal);
         document.getElementById('rev-bar-auto').textContent = fmtMoney(barRevenue);
         document.getElementById('rev-expected-cash').textContent = fmtMoney(expectedTotal);
-        document.getElementById('rev-cash-formula').textContent = `${getClubSoftName()} ${fmtMoney(gameclassTotal)} + Бар ${fmtMoney(barRevenue)}${expense > 0 ? ' − Расх ' + fmtMoney(expense) : ''}`;
+        document.getElementById('rev-cash-formula').textContent = `${getClubSoftName()} ${fmtMoney(gameclassTotal)} + Бар ${fmtMoney(barRevenue)}${receivedTotal > 0 ? ' + Принято ' + fmtMoney(receivedTotal) : ''}${expense > 0 ? ' − Расх ' + fmtMoney(expense) : ''}`;
 
         const cEl = document.getElementById('rev-cash-diff');
         cEl.textContent = cashDiff === 0 ? '0 с (Сходится)' : `${cashDiff > 0 ? '+' : ''}${fmtMoney(cashDiff)}`;
@@ -2213,10 +2349,17 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
         const shiftsCount = parseFloat(document.getElementById('rev-shifts-count')?.value) || 1;
 
         const startCoins = Number(sh.startCash) || 0;
+        const receivedCash = roundMoney(Number(sh.receivedCash) || 0);
+        const receivedBeznal = roundMoney(Number(sh.receivedBeznal) || 0);
+        const receivedFrom = sh.receivedFrom || '';
+        const receivedTotal = roundMoney(receivedCash + receivedBeznal);
+        const handoverCash = roundMoney(Math.max(0, parseFloat(document.getElementById('rev-handover-cash')?.value) || 0));
+        const handoverBeznal = roundMoney(Math.max(0, parseFloat(document.getElementById('rev-handover-beznal')?.value) || 0));
+        const handoverTotal = roundMoney(handoverCash + handoverBeznal);
         const actualTotal = roundMoney(actualCash + actualBeznal + coinsNext);
-        const expectedCash = roundMoney(clubTotal + revenue - clubExpense);
+        const expectedCash = roundMoney(clubTotal + revenue + receivedTotal - clubExpense);
         const cashDiff = roundMoney(actualTotal - expectedCash);
-        const cashToHandOver = actualCash;
+        const cashToHandOver = roundMoney(Math.max(0, actualCash - handoverCash));
         const grandTotal = revenue + clubTotal;
 
         const revisionSnapshot = [];
@@ -2258,16 +2401,29 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
           actualCash, actualBeznal, actualTotal, cashToHandOver,
           grandTotal, coinsNext,
           startCash: startCoins, expectedCash, cashDiff,
+          receivedCash, receivedBeznal, receivedFrom,
+          handoverCash, handoverBeznal, handoverTotal,
           stockDiffMoney, discrepancies, revisionSnapshot, note
         };
 
         state.lastCoins = coinsNext;
+        state.pendingHandover = {
+          cash: handoverCash,
+          beznal: handoverBeznal,
+          fromAdmin: sh.openedBy,
+          closedAt: zReport.closedAt
+        };
         state.shifts.unshift(zReport);
         state.activeShift = null;
         ui.revisionOpen = false;
         saveState();
         renderAll();
-        showToast(`Смена закрыта. Монеты (${fmtMoney(coinsNext)}) перенесены на след. смену`, 'success');
+        showToast(
+          handoverTotal > 0
+            ? `Смена закрыта. След. смене передано: Нал ${fmtMoney(handoverCash)}, Безнал ${fmtMoney(handoverBeznal)}, Монеты ${fmtMoney(coinsNext)}`
+            : `Смена закрыта. Монеты (${fmtMoney(coinsNext)}) перенесены на след. смену`,
+          'success'
+        );
 
         if (state.settings.tgNotifyShift && isTelegramConfigured()) {
           sendTelegram(formatZReportTelegram(zReport, false), false);
@@ -2312,6 +2468,12 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
           `💵 Купюры к сдаче: <b>${fmtMoney(actualCash)}</b>\n` +
           `💳 Карта / QR: ${fmtMoney(actualBeznal)}\n` +
           `🪙 Монеты (включены в факт): <b>${fmtMoney(coinsNext)}</b> (было: ${fmtMoney(startCoins)})\n` +
+          (((Number(z.receivedCash) || 0) > 0 || (Number(z.receivedBeznal) || 0) > 0)
+            ? `🤝 Принято от пред. смены${z.receivedFrom ? ' (' + escapeHtml(z.receivedFrom) + ')' : ''}: Нал ${fmtMoney(Number(z.receivedCash) || 0)} | Безнал ${fmtMoney(Number(z.receivedBeznal) || 0)} (Всего: ${fmtMoney((Number(z.receivedCash) || 0) + (Number(z.receivedBeznal) || 0))})\n`
+            : '') +
+          (((Number(z.handoverCash) || 0) > 0 || (Number(z.handoverBeznal) || 0) > 0)
+            ? `🤝 Передано след. смене: <b>Нал ${fmtMoney(Number(z.handoverCash) || 0)} | Безнал ${fmtMoney(Number(z.handoverBeznal) || 0)}</b> (Всего: ${fmtMoney((Number(z.handoverCash) || 0) + (Number(z.handoverBeznal) || 0))})\n`
+            : '') +
           (clubExpense > 0 ? `💸 Расходы из кассы: −${fmtMoney(clubExpense)}${expenseNote ? ' (' + escapeHtml(expenseNote) + ')' : ''}\n` : (expenseNote ? `💸 Комментарий к расходам: ${escapeHtml(expenseNote)}\n` : '')) +
           `<b>🥤 ВЫРУЧКА БАРА (АВТО): ${fmtMoney(revenue)}</b> (${z.checksCount || 0} чеков, прибыль: ${fmtMoney(profit)})\n` +
           `   └ Бар Нал: ${fmtMoney(cashSales)} | Бар Карта/QR: ${fmtMoney(cardSales + qrSales)}\n` +
@@ -3291,7 +3453,9 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
               <div class="font-bold text-slate-300">Общая касса (факт):</div>
               <div class="flex justify-between"><span class="text-slate-400">Нал / Карта-QR / Всего:</span><span class="text-white font-semibold">${fmtMoney(z.actualCash || 0)} / ${fmtMoney(z.actualBeznal || 0)} / ${fmtMoney(z.actualTotal || z.actualCash || 0)}</span></div>
               <div class="flex justify-between"><span class="text-slate-400">Монеты (начало → конец):</span><span class="text-amber-400 font-semibold">${fmtMoney(z.startCash || 0)} → ${fmtMoney(z.coinsNext || 0)}</span></div>
-              <div class="flex justify-between"><span class="text-slate-400">Наличных к сдаче:</span><span class="text-emerald-400 font-bold">${fmtMoney(z.cashToHandOver !== undefined ? z.cashToHandOver : Math.max(0, (z.actualCash || 0) - (z.coinsNext || 0)))}</span></div>
+              <div class="flex justify-between"><span class="text-slate-400">Наличных к сдаче владельцу:</span><span class="text-emerald-400 font-bold">${fmtMoney(z.cashToHandOver !== undefined ? z.cashToHandOver : Math.max(0, (z.actualCash || 0) - (z.handoverCash || 0)))}</span></div>
+              ${((Number(z.receivedCash) || 0) > 0 || (Number(z.receivedBeznal) || 0) > 0) ? `<div class="flex justify-between gap-2"><span class="text-slate-400">🤝 Принято от пред. смены${z.receivedFrom ? ' (' + escapeHtml(z.receivedFrom) + ')' : ''}:</span><span class="text-violet-300 font-semibold text-right">Нал ${fmtMoney(Number(z.receivedCash) || 0)} / Безнал ${fmtMoney(Number(z.receivedBeznal) || 0)}</span></div>` : ''}
+              ${((Number(z.handoverCash) || 0) > 0 || (Number(z.handoverBeznal) || 0) > 0) ? `<div class="flex justify-between gap-2"><span class="text-slate-400">🤝 Передано след. смене:</span><span class="text-violet-300 font-bold text-right">Нал ${fmtMoney(Number(z.handoverCash) || 0)} / Безнал ${fmtMoney(Number(z.handoverBeznal) || 0)}</span></div>` : ''}
               ${(z.clubExpense || 0) > 0 || z.expenseNote ? `<div class="flex justify-between gap-2"><span class="text-slate-400">Расходы из кассы:</span><span class="text-rose-400 font-semibold text-right">−${fmtMoney(z.clubExpense || 0)}${z.expenseNote ? ' (' + escapeHtml(z.expenseNote) + ')' : ''}</span></div>` : ''}
             </div>
             <div class="bg-slate-950 p-3 rounded-xl border border-slate-800 flex flex-col gap-1">
@@ -3547,6 +3711,26 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
               </div>
             </div>
 
+            <!-- Передача кассы между сменами -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 p-2.5 rounded-xl bg-slate-950 border border-violet-500/30">
+              <div>
+                <label class="block text-[10px] text-slate-400 mb-1">🤝 Принято Нал</label>
+                <input id="ez-rec-cash" type="number" step="any" min="0" value="${Number(z.receivedCash) || 0}" class="ez-inp w-full px-2 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs font-bold text-white focus:outline-none focus:border-violet-500" />
+              </div>
+              <div>
+                <label class="block text-[10px] text-slate-400 mb-1">🤝 Принято Безнал</label>
+                <input id="ez-rec-beznal" type="number" step="any" min="0" value="${Number(z.receivedBeznal) || 0}" class="ez-inp w-full px-2 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs font-bold text-white focus:outline-none focus:border-violet-500" />
+              </div>
+              <div>
+                <label class="block text-[10px] text-slate-400 mb-1">➡️ Передано Нал</label>
+                <input id="ez-ho-cash" type="number" step="any" min="0" value="${Number(z.handoverCash) || 0}" class="ez-inp w-full px-2 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs font-bold text-white focus:outline-none focus:border-violet-500" />
+              </div>
+              <div>
+                <label class="block text-[10px] text-slate-400 mb-1">➡️ Передано Безнал</label>
+                <input id="ez-ho-beznal" type="number" step="any" min="0" value="${Number(z.handoverBeznal) || 0}" class="ez-inp w-full px-2 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs font-bold text-white focus:outline-none focus:border-violet-500" />
+              </div>
+            </div>
+
             <!-- Live Cash Reconciliation Cards (like Shift Closing) -->
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
               <div class="p-3 rounded-xl bg-slate-950 border border-slate-800">
@@ -3787,13 +3971,16 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
           const beznal = parseFloat(document.getElementById('ez-beznal').value) || 0;
           const coins = parseFloat(document.getElementById('ez-coins').value) || 0;
           const exp = parseFloat(document.getElementById('ez-expense').value) || 0;
+          const recCash = parseFloat(document.getElementById('ez-rec-cash')?.value) || 0;
+          const recBeznal = parseFloat(document.getElementById('ez-rec-beznal')?.value) || 0;
+          const recTotal = roundMoney(recCash + recBeznal);
 
-          const expected = roundMoney(club + bar - exp);
+          const expected = roundMoney(club + bar + recTotal - exp);
           const actual = roundMoney(cash + beznal + coins);
           const diff = roundMoney(actual - expected);
 
           document.getElementById('ez-prev-expected').textContent = fmtMoney(expected);
-          document.getElementById('ez-prev-formula').textContent = `${getClubSoftName()} ${fmtMoney(club)} + Бар ${fmtMoney(bar)}${exp > 0 ? ' − Расх ' + fmtMoney(exp) : ''}`;
+          document.getElementById('ez-prev-formula').textContent = `${getClubSoftName()} ${fmtMoney(club)} + Бар ${fmtMoney(bar)}${recTotal > 0 ? ' + Принято ' + fmtMoney(recTotal) : ''}${exp > 0 ? ' − Расх ' + fmtMoney(exp) : ''}`;
           document.getElementById('ez-prev-actual').textContent = fmtMoney(actual);
           document.getElementById('ez-prev-actual-sub').textContent = `${fmtMoney(cash)} + ${fmtMoney(beznal)} + ${fmtMoney(coins)}`;
           const dEl = document.getElementById('ez-prev-diff');
@@ -3865,17 +4052,35 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
           z.secondAdminName = (newAdmin2 && newAdmin2 !== z.adminName) ? newAdmin2 : '';
           z.clubTotal = club;
           z.revenue = bar;
+          const recCash = roundMoney(Math.max(0, parseFloat(document.getElementById('ez-rec-cash')?.value) || 0));
+          const recBeznal = roundMoney(Math.max(0, parseFloat(document.getElementById('ez-rec-beznal')?.value) || 0));
+          const hoCash = roundMoney(Math.max(0, parseFloat(document.getElementById('ez-ho-cash')?.value) || 0));
+          const hoBeznal = roundMoney(Math.max(0, parseFloat(document.getElementById('ez-ho-beznal')?.value) || 0));
+          const recTotal = roundMoney(recCash + recBeznal);
           z.actualCash = cash;
-          z.cashToHandOver = cash;
+          z.cashToHandOver = roundMoney(Math.max(0, cash - hoCash));
           z.actualBeznal = beznal;
           z.coinsNext = coins;
           z.startCash = startCoins;
+          z.receivedCash = recCash;
+          z.receivedBeznal = recBeznal;
+          z.handoverCash = hoCash;
+          z.handoverBeznal = hoBeznal;
+          z.handoverTotal = roundMoney(hoCash + hoBeznal);
           z.clubExpense = exp;
           z.expenseNote = expNote;
           z.note = note;
           z.actualTotal = roundMoney(cash + beznal + coins);
-          z.expectedCash = roundMoney(club + bar - exp);
+          z.expectedCash = roundMoney(club + bar + recTotal - exp);
           z.cashDiff = roundMoney(z.actualTotal - z.expectedCash);
+          if (isLatestShift && !state.activeShift) {
+            state.pendingHandover = {
+              cash: hoCash,
+              beznal: hoBeznal,
+              fromAdmin: z.adminName,
+              closedAt: z.closedAt
+            };
+          }
           z.grandTotal = roundMoney(club + bar);
           z.editedAt = new Date().toISOString();
           z.editedBy = ui.currentUser.name;
@@ -3947,8 +4152,14 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
         const note = document.getElementById('rev-note').value.trim();
 
         const startCoins = Number(sh.startCash) || 0;
+        const receivedCash = roundMoney(Number(sh.receivedCash) || 0);
+        const receivedBeznal = roundMoney(Number(sh.receivedBeznal) || 0);
+        const receivedTotal = roundMoney(receivedCash + receivedBeznal);
+        const handoverCash = roundMoney(Math.max(0, parseFloat(document.getElementById('rev-handover-cash')?.value) || 0));
+        const handoverBeznal = roundMoney(Math.max(0, parseFloat(document.getElementById('rev-handover-beznal')?.value) || 0));
+        const handoverTotal = roundMoney(handoverCash + handoverBeznal);
         const actualTotal = roundMoney(actualCash + actualBeznal + coinsNext);
-        const expectedCash = roundMoney(clubTotal + revenue - clubExpense);
+        const expectedCash = roundMoney(clubTotal + revenue + receivedTotal - clubExpense);
         const cashDiff = roundMoney(actualTotal - expectedCash);
 
         const discrepancies = [];
@@ -3986,6 +4197,8 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
               <div class="flex justify-between"><span class="text-slate-400">Карта / QR:</span><span class="text-white font-semibold">${fmtMoney(actualBeznal)}</span></div>
               <div class="flex justify-between"><span class="text-slate-400">Монеты (начало → на след. смену):</span><span class="text-amber-400 font-semibold">${fmtMoney(startCoins)} → ${fmtMoney(coinsNext)}</span></div>
               <div class="flex justify-between"><span class="text-slate-400">Факт всего (с монетами):</span><span class="text-white font-bold">${fmtMoney(actualTotal)}</span></div>
+              ${receivedTotal > 0 ? `<div class="flex justify-between gap-2"><span class="text-slate-400">🤝 Принято от пред. смены:</span><span class="text-violet-300 font-semibold text-right">Нал ${fmtMoney(receivedCash)} / Безнал ${fmtMoney(receivedBeznal)}</span></div>` : ''}
+              ${handoverTotal > 0 ? `<div class="flex justify-between gap-2"><span class="text-slate-400">🤝 Передаётся след. смене:</span><span class="text-violet-300 font-bold text-right">Нал ${fmtMoney(handoverCash)} / Безнал ${fmtMoney(handoverBeznal)}</span></div>` : ''}
               ${clubExpense > 0 || expenseNote ? `<div class="flex justify-between gap-2"><span class="text-slate-400">Расходы:</span><span class="text-rose-400 font-semibold text-right">−${fmtMoney(clubExpense)}${expenseNote ? ' (' + escapeHtml(expenseNote) + ')' : ''}</span></div>` : ''}
             </div>
             ${isOwner() ? `
@@ -5001,6 +5214,22 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
         updateRevisionTotals();
       });
       document.getElementById('btn-preview-z').addEventListener('click', openZPreviewModal);
+      document.getElementById('btn-handover-all')?.addEventListener('click', () => {
+        const cashVal = document.getElementById('rev-actual-cash')?.value || '';
+        const bezVal = document.getElementById('rev-actual-beznal')?.value || '';
+        const hoC = document.getElementById('rev-handover-cash');
+        const hoB = document.getElementById('rev-handover-beznal');
+        if (hoC) hoC.value = cashVal;
+        if (hoB) hoB.value = bezVal;
+        updateRevisionTotals();
+      });
+      document.getElementById('btn-handover-clear')?.addEventListener('click', () => {
+        const hoC = document.getElementById('rev-handover-cash');
+        const hoB = document.getElementById('rev-handover-beznal');
+        if (hoC) hoC.value = '';
+        if (hoB) hoB.value = '';
+        updateRevisionTotals();
+      });
       document.getElementById('btn-confirm-close-shift').addEventListener('click', closeActiveShift);
       document.getElementById('shifts-table-body').addEventListener('click', e => {
         const delBtn = e.target.closest('[data-del-z]');

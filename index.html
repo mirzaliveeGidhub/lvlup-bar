@@ -154,7 +154,7 @@
         </div>
         <div class="flex flex-col leading-tight gap-0.5">
           <div class="font-extrabold text-sm sm:text-base tracking-tight text-white flex items-center gap-1.5">
-            <span id="header-club-name">CyberBar</span> <span class="text-cyan-400">POS</span> <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">v2.38</span>
+            <span id="header-club-name">CyberBar</span> <span class="text-cyan-400">POS</span> <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">v2.39</span>
           </div>
           <div id="club-switcher" class="super-owner-only inline-flex items-center self-start bg-slate-900 border border-slate-800 rounded-lg p-0.5 shrink-0" title="Переключение между клубами">
             <button type="button" data-switch-club="main" class="club-sw-btn px-2 py-0.5 rounded-md text-[10px] font-bold transition">LvLup</button>
@@ -563,10 +563,11 @@
         <!-- Shift Count for Payroll (1 / 2 shifts auto-detect) -->
         <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3 flex flex-wrap items-center justify-between gap-3">
           <div class="flex items-center gap-2.5">
-            <label for="rev-shifts-count" class="text-xs font-semibold text-slate-300">🕒 Отработано смен (для ЗП):</label>
+            <label for="rev-shifts-count" class="text-xs font-semibold text-slate-300">🕒 Смена (для отчета и ЗП):</label>
             <select id="rev-shifts-count" class="px-3 py-1.5 rounded-xl bg-slate-900 border border-slate-700 text-xs font-bold text-white focus:outline-none focus:border-cyan-500">
-              <option value="1">1 смена (обычная)</option>
-              <option value="2">2 смены (день + ночь)</option>
+              <option value="day">☀️ 1-я смена (день)</option>
+              <option value="night">🌙 2-я смена (ночь)</option>
+              <option value="both">☀️🌙 2 смены (день + ночь)</option>
               <option value="1.5">1.5 смены</option>
               <option value="0.5">0.5 смены</option>
             </select>
@@ -2105,6 +2106,52 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
       }
 
       // ---------- SHIFT & REVISION ----------
+      function parseShiftTypeSelect(val) {
+        if (val === 'day') return { shiftsCount: 1, shiftPeriod: 'day' };
+        if (val === 'night') return { shiftsCount: 1, shiftPeriod: 'night' };
+        if (val === 'both') return { shiftsCount: 2, shiftPeriod: 'both' };
+        const n = parseFloat(val) || 1;
+        return { shiftsCount: n, shiftPeriod: n >= 2 ? 'both' : '' };
+      }
+
+      function getShiftTypeSelectValue(z) {
+        const sc = Number(z && z.shiftsCount) || 1;
+        const p = z && z.shiftPeriod;
+        if (p === 'day') return 'day';
+        if (p === 'night') return 'night';
+        if (p === 'both' || sc === 2) return 'both';
+        if (sc === 1.5) return '1.5';
+        if (sc === 0.5) return '0.5';
+        return 'day';
+      }
+
+      function formatShiftPeriodLabel(z) {
+        const sc = Number(z && z.shiftsCount) || 1;
+        const p = z && z.shiftPeriod;
+        if (p === 'day') return '☀️ 1-я смена (день)';
+        if (p === 'night') return '🌙 2-я смена (ночь)';
+        if (p === 'both' || sc === 2) return '☀️🌙 2 смены (день + ночь)';
+        if (sc !== 1) return `${sc} смены`;
+        return '1 смена';
+      }
+
+      function formatShiftPeriodBadgeHtml(z) {
+        const sc = Number(z && z.shiftsCount) || 1;
+        const p = z && z.shiftPeriod;
+        if (p === 'day') {
+          return '<span class="ml-1.5 px-1.5 py-0.5 rounded bg-amber-500/15 border border-amber-500/30 text-amber-400 text-[10px] font-bold">☀️ День</span>';
+        }
+        if (p === 'night') {
+          return '<span class="ml-1.5 px-1.5 py-0.5 rounded bg-violet-500/15 border border-violet-500/30 text-violet-300 text-[10px] font-bold">🌙 Ночь</span>';
+        }
+        if (p === 'both' || sc === 2) {
+          return '<span class="ml-1.5 px-1.5 py-0.5 rounded bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 text-[10px] font-bold">☀️🌙 2 смены</span>';
+        }
+        if (sc !== 1) {
+          return `<span class="ml-1.5 px-1.5 py-0.5 rounded bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 text-[10px] font-bold">×${sc} см.</span>`;
+        }
+        return '';
+      }
       function renderShiftView() {
         const card = document.getElementById('shift-active-card');
         const revPanel = document.getElementById('shift-revision-panel');
@@ -2304,12 +2351,16 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
             const scSel = document.getElementById('rev-shifts-count');
             const scHint = document.getElementById('rev-shifts-hint');
             if (scSel) {
+              const openHour = new Date(sh.openedAt).getHours();
               if (openHours >= 18) {
-                scSel.value = '2';
+                scSel.value = 'both';
                 if (scHint) scHint.textContent = `Смена длится ${Math.round(openHours)} ч — автоматически выбрано 2 смены (день + ночь)`;
+              } else if (openHour >= 6 && openHour < 18) {
+                scSel.value = 'day';
+                if (scHint) scHint.textContent = `Длительность: ${Math.max(0, Math.round(openHours * 10) / 10)} ч — определена 1-я смена (день), можно переключить вручную`;
               } else {
-                scSel.value = '1';
-                if (scHint) scHint.textContent = `Длительность смены: ${Math.max(0, Math.round(openHours * 10) / 10)} ч (если работали 2 смены — переключите вручную)`;
+                scSel.value = 'night';
+                if (scHint) scHint.textContent = `Длительность: ${Math.max(0, Math.round(openHours * 10) / 10)} ч — определена 2-я смена (ночь), можно переключить вручную`;
               }
             }
             renderRevisionPanel();
@@ -2344,7 +2395,7 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
               </td>
               <td class="py-3 px-3 font-semibold text-white">
                 <span>${escapeHtml(z.adminName)}${z.secondAdminName ? ' + ' + escapeHtml(z.secondAdminName) : ''}</span>
-                ${(Number(z.shiftsCount) || 1) !== 1 ? `<span class="ml-1.5 px-1.5 py-0.5 rounded bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 text-[10px] font-bold">×${Number(z.shiftsCount)} см.</span>` : ''}
+                ${formatShiftPeriodBadgeHtml(z)}
               </td>
               <td class="py-3 px-3 text-right whitespace-nowrap">
                 <div class="font-bold text-emerald-400">${fmtMoney((z.clubTotal || 0) + (z.revenue || 0))}</div>
@@ -2483,7 +2534,7 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
         const clubTotal = parseFloat(document.getElementById('rev-gameclass-total').value) || 0;
         const applyCounts = document.getElementById('rev-apply-counts').checked;
         const note = document.getElementById('rev-note').value.trim();
-        const shiftsCount = parseFloat(document.getElementById('rev-shifts-count')?.value) || 1;
+        const { shiftsCount, shiftPeriod } = parseShiftTypeSelect(document.getElementById('rev-shifts-count')?.value || 'day');
 
         const startCoins = Number(sh.startCash) || 0;
         const receivedCash = roundMoney(Number(sh.receivedCash) || 0);
@@ -2532,6 +2583,7 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
           adminName: sh.openedBy,
           closedBy: ui.currentUser.name,
           shiftsCount,
+          shiftPeriod,
           checksCount: sales.length,
           revenue, profit, cashSales, cardSales, qrSales,
           clubExpense, expenseNote, clubTotal,
@@ -2594,7 +2646,7 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
           : `<b>📊 Z-ОТЧЕТ СМЕНЫ — ${escapeHtml(state.settings.clubName)}</b>\n`;
 
         return header +
-          `📅 Дата отчета: <b>${fmtShiftReportDate(z)}</b>\n` +
+          `📅 Дата отчета: <b>${fmtShiftReportDate(z)}</b> · ${formatShiftPeriodLabel(z)}\n` +
           `🕒 Смена: ${fmtTime(z.openedAt)} → ${fmtTime(z.closedAt)}\n` +
           (z.secondAdminName
             ? `👤 Смены: 1-я — ${escapeHtml(z.adminName)}, 2-я — ${escapeHtml(z.secondAdminName)} (${Number(z.shiftsCount) || 2} смены)\n`
@@ -3592,9 +3644,9 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
         openModal(`Z-отчет смены (${z.adminName}${z.secondAdminName ? ' + ' + z.secondAdminName : ''}${(Number(z.shiftsCount) || 1) !== 1 ? ' · ' + Number(z.shiftsCount) + ' см.' : ''})`, `
           <div class="flex flex-col gap-3 text-xs">
             <div class="grid grid-cols-2 gap-2 bg-slate-950 p-3 rounded-xl border border-slate-800">
-              <div class="col-span-2 pb-1.5 mb-0.5 border-b border-slate-800/80 flex items-center justify-between">
+              <div class="col-span-2 pb-1.5 mb-0.5 border-b border-slate-800/80 flex flex-wrap items-center justify-between gap-1">
                 <span class="text-slate-400">Дата отчета:</span>
-                <span class="text-white font-extrabold text-sm">${fmtShiftReportDate(z)}</span>
+                <span class="text-white font-extrabold text-sm">${fmtShiftReportDate(z)} ${formatShiftPeriodBadgeHtml(z)}</span>
               </div>
               <div><span class="text-slate-400">Открыта (факт):</span><div class="text-white font-semibold">${fmtTime(z.openedAt)}</div></div>
               <div><span class="text-slate-400">Закрыта (факт):</span><div class="text-white font-semibold">${fmtTime(z.closedAt)}</div></div>
@@ -3791,12 +3843,13 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
                   <input id="ez-report-date" type="date" value="${getShiftReportYMD(z)}" required class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs font-bold text-white focus:outline-none focus:border-cyan-500" />
                 </div>
                 <div>
-                  <label for="ez-shifts-count" class="block text-[11px] text-slate-400 mb-1">Смен (для ЗП)</label>
+                  <label for="ez-shifts-count" class="block text-[11px] text-slate-400 mb-1">Смена (для отчета и ЗП)</label>
                   <select id="ez-shifts-count" class="w-full px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-xs font-bold text-white focus:outline-none focus:border-cyan-500">
-                    <option value="1" ${(Number(z.shiftsCount) || 1) === 1 ? 'selected' : ''}>1 смена</option>
-                    <option value="2" ${Number(z.shiftsCount) === 2 ? 'selected' : ''}>2 смены</option>
-                    <option value="1.5" ${Number(z.shiftsCount) === 1.5 ? 'selected' : ''}>1.5 смены</option>
-                    <option value="0.5" ${Number(z.shiftsCount) === 0.5 ? 'selected' : ''}>0.5 смены</option>
+                    <option value="day" ${getShiftTypeSelectValue(z) === 'day' ? 'selected' : ''}>☀️ 1-я смена (день)</option>
+                    <option value="night" ${getShiftTypeSelectValue(z) === 'night' ? 'selected' : ''}>🌙 2-я смена (ночь)</option>
+                    <option value="both" ${getShiftTypeSelectValue(z) === 'both' ? 'selected' : ''}>☀️🌙 2 смены (день + ночь)</option>
+                    <option value="1.5" ${getShiftTypeSelectValue(z) === '1.5' ? 'selected' : ''}>1.5 смены</option>
+                    <option value="0.5" ${getShiftTypeSelectValue(z) === '0.5' ? 'selected' : ''}>0.5 смены</option>
                   </select>
                 </div>
               </div>
@@ -4144,7 +4197,7 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
         }
 
         function updateShiftSplitHint() {
-          const sc = parseFloat(document.getElementById('ez-shifts-count')?.value) || 1;
+          const sc = parseShiftTypeSelect(document.getElementById('ez-shifts-count')?.value || 'day').shiftsCount;
           const wrap2 = document.getElementById('ez-admin-2-wrap');
           const sel1 = document.getElementById('ez-admin-1');
           const sel2 = document.getElementById('ez-admin-2');
@@ -4200,8 +4253,9 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
           }
           const newAdmin1 = (document.getElementById('ez-admin-1')?.value || '').trim();
           if (newAdmin1) z.adminName = newAdmin1;
-          const newShiftsCount = parseFloat(document.getElementById('ez-shifts-count')?.value) || 1;
+          const { shiftsCount: newShiftsCount, shiftPeriod: newShiftPeriod } = parseShiftTypeSelect(document.getElementById('ez-shifts-count')?.value || 'day');
           z.shiftsCount = newShiftsCount;
+          z.shiftPeriod = newShiftPeriod;
           const newAdmin2 = newShiftsCount > 1 ? (document.getElementById('ez-admin-2')?.value || '').trim() : '';
           z.secondAdminName = (newAdmin2 && newAdmin2 !== z.adminName) ? newAdmin2 : '';
           z.clubTotal = club;
@@ -4339,7 +4393,7 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
               Проверьте все введенные цифры перед закрытием смены.
             </div>
             <div class="grid grid-cols-2 gap-2 bg-slate-950 p-3 rounded-xl border border-slate-800">
-              <div><span class="text-slate-400">Сотрудник:</span><div class="text-white font-semibold">${escapeHtml(sh.openedBy)} (${parseFloat(document.getElementById('rev-shifts-count')?.value) || 1} см.)</div></div>
+              <div><span class="text-slate-400">Сотрудник:</span><div class="text-white font-semibold">${escapeHtml(sh.openedBy)} · ${formatShiftPeriodLabel(parseShiftTypeSelect(document.getElementById('rev-shifts-count')?.value || 'day'))}</div></div>
               <div><span class="text-slate-400">${getClubSoftName()} (ПК):</span><div class="text-cyan-300 font-bold text-sm">${fmtMoney(clubTotal)}</div></div>
               ${isOwner() ? `
               <div><span class="text-slate-400">Бар (${sales.length} чек.):</span><div class="text-emerald-400 font-bold text-sm">${fmtMoney(revenue)}</div></div>

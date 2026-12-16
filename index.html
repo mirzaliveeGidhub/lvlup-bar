@@ -131,7 +131,7 @@
         </div>
         <div class="flex flex-col leading-tight gap-0.5">
           <div class="font-extrabold text-sm sm:text-base tracking-tight text-white flex items-center gap-1.5">
-            <span id="header-club-name">CyberBar</span> <span class="text-cyan-400">POS</span> <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">v2.35</span>
+            <span id="header-club-name">CyberBar</span> <span class="text-cyan-400">POS</span> <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">v2.36</span>
           </div>
           <div id="club-switcher" class="super-owner-only inline-flex items-center self-start bg-slate-900 border border-slate-800 rounded-lg p-0.5 shrink-0" title="Переключение между клубами">
             <button type="button" data-switch-club="main" class="club-sw-btn px-2 py-0.5 rounded-md text-[10px] font-bold transition">LvLup</button>
@@ -2219,15 +2219,25 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
         const cashToHandOver = actualCash;
         const grandTotal = revenue + clubTotal;
 
+        const revisionSnapshot = [];
         const discrepancies = [];
         let stockDiffMoney = 0;
         getActiveProducts().forEach(p => {
-          const actual = ui.revisionCounts[p.id] !== undefined ? ui.revisionCounts[p.id] : p.shopQty;
-          const diff = actual - p.shopQty;
+          const expected = Number(p.shopQty) || 0;
+          const actual = ui.revisionCounts[p.id] !== undefined ? ui.revisionCounts[p.id] : expected;
+          const diff = actual - expected;
+          revisionSnapshot.push({
+            id: p.id,
+            emoji: p.emoji || '📦',
+            name: p.name,
+            price: Number(p.sellPrice) || 0,
+            expected,
+            actual
+          });
           if (diff !== 0) {
             const money = diff * p.sellPrice;
             stockDiffMoney += money;
-            discrepancies.push({ name: p.name, expected: p.shopQty, actual, diff, money });
+            discrepancies.push({ name: p.name, expected, actual, diff, money });
           }
           if (applyCounts) {
             p.shopQty = actual;
@@ -2248,7 +2258,7 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
           actualCash, actualBeznal, actualTotal, cashToHandOver,
           grandTotal, coinsNext,
           startCash: startCoins, expectedCash, cashDiff,
-          stockDiffMoney, discrepancies, note
+          stockDiffMoney, discrepancies, revisionSnapshot, note
         };
 
         state.lastCoins = coinsNext;
@@ -3289,8 +3299,24 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
               <div class="flex justify-between"><span class="text-slate-400">Сверка кассы:</span><span class="font-bold ${z.cashDiff < 0 ? 'text-rose-400' : 'text-emerald-400'}">${z.cashDiff === 0 ? '0 с (OK)' : (z.cashDiff > 0 ? '+' : '') + fmtMoney(z.cashDiff)}</span></div>
             </div>
             <div>
-              <div class="font-bold text-slate-300 mb-1">Ревизия витрины:</div>
+              <div class="font-bold text-slate-300 mb-1">Ревизия витрины (на момент закрытия):</div>
               ${discHtml}
+              ${(Array.isArray(z.revisionSnapshot) && z.revisionSnapshot.length > 0) ? `
+              <details class="mt-2 rounded-xl bg-slate-950 border border-slate-800 px-3 py-2">
+                <summary class="cursor-pointer text-[11px] font-semibold text-cyan-300 select-none">Показать весь снимок витрины на момент закрытия (${z.revisionSnapshot.length} поз.)</summary>
+                <div class="mt-2 max-h-[220px] overflow-y-auto divide-y divide-slate-800/70">
+                  ${z.revisionSnapshot.map(r => {
+                    const diff = (Number(r.actual) || 0) - (Number(r.expected) || 0);
+                    return `
+                      <div class="flex justify-between items-center text-[11px] py-1">
+                        <span class="text-slate-200">${escapeHtml(r.emoji || '📦')} ${escapeHtml(r.name)}</span>
+                        <span class="${diff < 0 ? 'text-rose-400 font-bold' : diff > 0 ? 'text-cyan-300 font-bold' : 'text-slate-400'} whitespace-nowrap">
+                          ${Number(r.expected) || 0} → ${Number(r.actual) || 0} шт${diff !== 0 ? ` (${diff > 0 ? '+' : ''}${diff})` : ''}
+                        </span>
+                      </div>`;
+                  }).join('')}
+                </div>
+              </details>` : ''}
             </div>
             ${z.note ? `<div class="text-slate-400">Комментарий: <span class="text-slate-200">${escapeHtml(z.note)}</span></div>` : ''}
             ${z.editedAt ? `<div class="text-[11px] text-amber-400 bg-amber-500/10 border border-amber-500/30 rounded-lg px-2.5 py-1.5">Скорректирован: ${fmtTime(z.editedAt)} (${escapeHtml(z.editedBy || 'Владелец')})</div>` : ''}
@@ -3388,61 +3414,45 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
         const admin1Options = staffOpts.map(n => `<option value="${escapeHtml(n)}" ${n === z.adminName ? 'selected' : ''}>${escapeHtml(n)}</option>`).join('');
         const admin2Options = `<option value="">Тот же сотрудник (все смены 1-му)</option>` + staffOpts.map(n => `<option value="${escapeHtml(n)}" ${n === (z.secondAdminName || '') ? 'selected' : ''}>${escapeHtml(n)}</option>`).join('');
 
-        // Build editable revision rows (discrepancies + all active products)
+        // Build editable revision rows strictly from shift-close snapshot (never current live stock!)
+        const hasSnapshot = Array.isArray(z.revisionSnapshot) && z.revisionSnapshot.length > 0;
         const savedDisc = Array.isArray(z.discrepancies) ? z.discrepancies : [];
-        const matchedDiscIdx = new Set();
         const revRows = [];
 
-        getActiveProducts().forEach(p => {
-          const pNorm = (p.name || '').trim().toLowerCase();
-          const dIdx = savedDisc.findIndex((d, i) => !matchedDiscIdx.has(i) && (d.name || '').trim().toLowerCase() === pNorm);
-          if (dIdx !== -1) {
-            matchedDiscIdx.add(dIdx);
-            const d = savedDisc[dIdx];
+        if (hasSnapshot) {
+          z.revisionSnapshot.forEach(item => {
+            const prod = (item.id && getProduct(item.id)) || state.products.find(p => (p.name || '').trim().toLowerCase() === (item.name || '').trim().toLowerCase());
+            const expQ = Number(item.expected) || 0;
+            const actQ = Number(item.actual) || 0;
+            revRows.push({
+              productId: item.id || (prod ? prod.id : null),
+              emoji: item.emoji || (prod ? prod.emoji : '📦') || '📦',
+              name: item.name || (prod ? prod.name : 'Товар'),
+              price: item.price !== undefined ? (Number(item.price) || 0) : (prod ? Number(prod.sellPrice) || 0 : 0),
+              expected: expQ,
+              actual: actQ,
+              initialActual: actQ,
+              dirty: false
+            });
+          });
+        } else {
+          savedDisc.forEach(d => {
+            const prod = state.products.find(p => (p.name || '').trim().toLowerCase() === (d.name || '').trim().toLowerCase());
             const expQ = Number(d.expected) || 0;
             const actQ = Number(d.actual) || 0;
-            const unitPrice = (d.diff && d.money) ? Math.abs(roundMoney(d.money / d.diff)) : (Number(p.sellPrice) || 0);
+            const unitPrice = (d.diff && d.money) ? Math.abs(roundMoney(d.money / d.diff)) : (prod ? Number(prod.sellPrice) || 0 : 0);
             revRows.push({
-              productId: p.id,
-              emoji: p.emoji || '📦',
-              name: p.name,
+              productId: prod ? prod.id : null,
+              emoji: (prod && prod.emoji) || '📦',
+              name: d.name || 'Товар',
               price: unitPrice,
               expected: expQ,
               actual: actQ,
               initialActual: actQ,
               dirty: false
             });
-          } else {
-            const curQ = Number(p.shopQty) || 0;
-            revRows.push({
-              productId: p.id,
-              emoji: p.emoji || '📦',
-              name: p.name,
-              price: Number(p.sellPrice) || 0,
-              expected: curQ,
-              actual: curQ,
-              initialActual: curQ,
-              dirty: false
-            });
-          }
-        });
-
-        savedDisc.forEach((d, i) => {
-          if (matchedDiscIdx.has(i)) return;
-          const expQ = Number(d.expected) || 0;
-          const actQ = Number(d.actual) || 0;
-          const unitPrice = (d.diff && d.money) ? Math.abs(roundMoney(d.money / d.diff)) : 0;
-          revRows.push({
-            productId: null,
-            emoji: '📦',
-            name: d.name || 'Товар',
-            price: unitPrice,
-            expected: expQ,
-            actual: actQ,
-            initialActual: actQ,
-            dirty: false
           });
-        });
+        }
 
         // Show existing discrepancies at the top
         revRows.sort((a, b) => {
@@ -3560,7 +3570,7 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
             <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 flex flex-col gap-2">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <div class="font-bold text-white text-xs">📦 Ревизия витрины (сверка товаров)</div>
+                  <div class="font-bold text-white text-xs">📦 Ревизия витрины (на момент закрытия смены)</div>
                   <div id="ez-rev-summary" class="text-[11px] font-semibold text-emerald-400 mt-0.5">Расхождений по витрине нет</div>
                 </div>
                 <div class="flex flex-wrap items-center gap-1.5">
@@ -3581,6 +3591,17 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
                   </thead>
                   <tbody id="ez-rev-tbody" class="divide-y divide-slate-800/70"></tbody>
                 </table>
+              </div>
+              ${!hasSnapshot ? `
+              <div class="text-[11px] text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded-lg px-2.5 py-1.5">
+                Эта смена закрыта до v2.36 — в истории сохранены только позиции с расхождениями (чтобы не подмешивать текущие остатки). Все новые смены сохраняют полный снимок витрины на момент закрытия.
+              </div>` : ''}
+              <div class="flex items-center gap-2 pt-1">
+                <select id="ez-rev-add-select" class="flex-1 px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-xs text-white focus:outline-none focus:border-cyan-500">
+                  <option value="">+ Добавить товар в сверку...</option>
+                  ${getActiveProducts().map(p => `<option value="${p.id}">${escapeHtml(p.emoji || '📦')} ${escapeHtml(p.name)} (${fmtMoney(p.sellPrice)})</option>`).join('')}
+                </select>
+                <button type="button" id="ez-rev-add-btn" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-cyan-500 hover:text-slate-950 text-white text-xs font-bold transition shrink-0">Добавить</button>
               </div>
               <label class="inline-flex items-center gap-2 text-[11px] text-slate-300 cursor-pointer pt-1">
                 <input id="ez-apply-stock" type="checkbox" class="rounded border-slate-700 bg-slate-900 text-cyan-500 focus:ring-0" />
@@ -3732,6 +3753,31 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
           showToast('Все расхождения по витрине сброшены', 'info');
         });
 
+        document.getElementById('ez-rev-add-btn')?.addEventListener('click', () => {
+          const sel = document.getElementById('ez-rev-add-select');
+          const pid = sel ? sel.value : '';
+          if (!pid) return;
+          const p = getProduct(pid);
+          if (!p) return;
+          const exists = revRows.some(r => (r.productId && r.productId === p.id) || (r.name || '').trim().toLowerCase() === (p.name || '').trim().toLowerCase());
+          if (exists) {
+            showToast(`Товар «${p.name}» уже есть в таблице сверки`, 'info');
+            return;
+          }
+          revRows.unshift({
+            productId: p.id,
+            emoji: p.emoji || '📦',
+            name: p.name,
+            price: Number(p.sellPrice) || 0,
+            expected: 0,
+            actual: 0,
+            initialActual: 0,
+            dirty: true
+          });
+          sel.value = '';
+          renderRevTable();
+        });
+
         renderRevTable();
 
         function recalcPreview() {
@@ -3858,6 +3904,16 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
           });
           z.discrepancies = newDiscrepancies;
           z.stockDiffMoney = roundMoney(newStockDiffMoney);
+          if (hasSnapshot) {
+            z.revisionSnapshot = revRows.map(r => ({
+              id: r.productId,
+              emoji: r.emoji || '📦',
+              name: r.name,
+              price: Number(r.price) || 0,
+              expected: r.expected,
+              actual: r.actual
+            }));
+          }
 
           const syncCoinsCb = document.getElementById('ez-sync-coins');
           if (isLatestShift && syncCoinsCb && syncCoinsCb.checked) {

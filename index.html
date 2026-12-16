@@ -131,7 +131,7 @@
         </div>
         <div class="flex flex-col leading-tight gap-0.5">
           <div class="font-extrabold text-sm sm:text-base tracking-tight text-white flex items-center gap-1.5">
-            <span id="header-club-name">CyberBar</span> <span class="text-cyan-400">POS</span> <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">v2.34</span>
+            <span id="header-club-name">CyberBar</span> <span class="text-cyan-400">POS</span> <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">v2.35</span>
           </div>
           <div id="club-switcher" class="super-owner-only inline-flex items-center self-start bg-slate-900 border border-slate-800 rounded-lg p-0.5 shrink-0" title="Переключение между клубами">
             <button type="button" data-switch-club="main" class="club-sw-btn px-2 py-0.5 rounded-md text-[10px] font-bold transition">LvLup</button>
@@ -3388,7 +3388,73 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
         const admin1Options = staffOpts.map(n => `<option value="${escapeHtml(n)}" ${n === z.adminName ? 'selected' : ''}>${escapeHtml(n)}</option>`).join('');
         const admin2Options = `<option value="">Тот же сотрудник (все смены 1-му)</option>` + staffOpts.map(n => `<option value="${escapeHtml(n)}" ${n === (z.secondAdminName || '') ? 'selected' : ''}>${escapeHtml(n)}</option>`).join('');
 
-        openModal(`Корректировка Z-отчета (${z.adminName}${z.secondAdminName ? ' + ' + z.secondAdminName : ''})`, `
+        // Build editable revision rows (discrepancies + all active products)
+        const savedDisc = Array.isArray(z.discrepancies) ? z.discrepancies : [];
+        const matchedDiscIdx = new Set();
+        const revRows = [];
+
+        getActiveProducts().forEach(p => {
+          const pNorm = (p.name || '').trim().toLowerCase();
+          const dIdx = savedDisc.findIndex((d, i) => !matchedDiscIdx.has(i) && (d.name || '').trim().toLowerCase() === pNorm);
+          if (dIdx !== -1) {
+            matchedDiscIdx.add(dIdx);
+            const d = savedDisc[dIdx];
+            const expQ = Number(d.expected) || 0;
+            const actQ = Number(d.actual) || 0;
+            const unitPrice = (d.diff && d.money) ? Math.abs(roundMoney(d.money / d.diff)) : (Number(p.sellPrice) || 0);
+            revRows.push({
+              productId: p.id,
+              emoji: p.emoji || '📦',
+              name: p.name,
+              price: unitPrice,
+              expected: expQ,
+              actual: actQ,
+              initialActual: actQ,
+              dirty: false
+            });
+          } else {
+            const curQ = Number(p.shopQty) || 0;
+            revRows.push({
+              productId: p.id,
+              emoji: p.emoji || '📦',
+              name: p.name,
+              price: Number(p.sellPrice) || 0,
+              expected: curQ,
+              actual: curQ,
+              initialActual: curQ,
+              dirty: false
+            });
+          }
+        });
+
+        savedDisc.forEach((d, i) => {
+          if (matchedDiscIdx.has(i)) return;
+          const expQ = Number(d.expected) || 0;
+          const actQ = Number(d.actual) || 0;
+          const unitPrice = (d.diff && d.money) ? Math.abs(roundMoney(d.money / d.diff)) : 0;
+          revRows.push({
+            productId: null,
+            emoji: '📦',
+            name: d.name || 'Товар',
+            price: unitPrice,
+            expected: expQ,
+            actual: actQ,
+            initialActual: actQ,
+            dirty: false
+          });
+        });
+
+        // Show existing discrepancies at the top
+        revRows.sort((a, b) => {
+          const ad = a.actual !== a.expected ? 0 : 1;
+          const bd = b.actual !== b.expected ? 0 : 1;
+          return ad - bd;
+        });
+
+        let ezRevOnlyDiff = false;
+        let ezRevSearch = '';
+
+        openModal(`Корректировка и сверка Z-отчета (${z.adminName}${z.secondAdminName ? ' + ' + z.secondAdminName : ''})`, `
           <form id="form-edit-z" class="flex flex-col gap-3 text-xs">
             <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 flex flex-col gap-2.5">
               <div class="grid grid-cols-2 gap-2.5">
@@ -3429,6 +3495,7 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
               </div>
             </div>
 
+            <!-- Выручка и Касса -->
             <div class="grid grid-cols-2 gap-2.5">
               <div>
                 <label class="block text-[11px] text-slate-400 mb-1">🎮 Выручка ${getClubSoftName()} (с)</label>
@@ -3440,7 +3507,7 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
               </div>
             </div>
 
-            <div class="grid grid-cols-3 gap-2">
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
               <div>
                 <label class="block text-[11px] text-slate-400 mb-1">💵 Купюры (с)</label>
                 <input id="ez-cash" type="number" step="any" min="0" value="${Number(z.actualCash) || 0}" required class="ez-inp w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm font-bold text-white focus:outline-none focus:border-emerald-500" />
@@ -3450,8 +3517,12 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
                 <input id="ez-beznal" type="number" step="any" min="0" value="${Number(z.actualBeznal) || 0}" required class="ez-inp w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm font-bold text-white focus:outline-none focus:border-cyan-500" />
               </div>
               <div>
-                <label class="block text-[11px] text-slate-400 mb-1">🪙 Монеты (с)</label>
+                <label class="block text-[11px] text-slate-400 mb-1">🪙 Монеты (конец)</label>
                 <input id="ez-coins" type="number" step="any" min="0" value="${Number(z.coinsNext) || 0}" required class="ez-inp w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm font-bold text-white focus:outline-none focus:border-amber-500" />
+              </div>
+              <div>
+                <label class="block text-[11px] text-slate-400 mb-1">🪙 Монеты (начало)</label>
+                <input id="ez-start-coins" type="number" step="any" min="0" value="${Number(z.startCash) || 0}" class="ez-inp w-full px-2.5 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm font-bold text-white focus:outline-none focus:border-slate-500" />
               </div>
             </div>
 
@@ -3466,23 +3537,61 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
               </div>
             </div>
 
+            <!-- Live Cash Reconciliation Cards (like Shift Closing) -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <div class="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                <div class="text-[11px] text-slate-400">Ожидалось по системе</div>
+                <div id="ez-prev-expected" class="text-base font-extrabold text-white mt-0.5">0 с</div>
+                <div id="ez-prev-formula" class="text-[10px] text-slate-500 mt-0.5"></div>
+              </div>
+              <div class="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                <div class="text-[11px] text-slate-400">Факт всего (с монетами)</div>
+                <div id="ez-prev-actual" class="text-base font-extrabold text-cyan-300 mt-0.5">0 с</div>
+                <div id="ez-prev-actual-sub" class="text-[10px] text-slate-500 mt-0.5">Купюры + Безнал + Монеты</div>
+              </div>
+              <div class="p-3 rounded-xl bg-slate-950 border border-slate-800">
+                <div class="text-[11px] text-slate-400">Сверка кассы</div>
+                <div id="ez-prev-diff" class="text-base font-extrabold mt-0.5">0 с</div>
+                <div id="ez-prev-diff-sub" class="text-[10px] text-slate-500 mt-0.5">Факт − Ожидалось</div>
+              </div>
+            </div>
+
+            <!-- Editable Showcase / Stock Revision Table (like Shift Closing) -->
+            <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 flex flex-col gap-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div class="font-bold text-white text-xs">📦 Ревизия витрины (сверка товаров)</div>
+                  <div id="ez-rev-summary" class="text-[11px] font-semibold text-emerald-400 mt-0.5">Расхождений по витрине нет</div>
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <button type="button" id="ez-rev-only-diff" class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-[11px] font-semibold text-slate-300 hover:border-cyan-500 transition">Только расхождения</button>
+                  <button type="button" id="ez-rev-reset-all" class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-[11px] font-semibold text-amber-400 hover:border-amber-500 transition">Сбросить расхождения</button>
+                </div>
+              </div>
+              <input id="ez-rev-search" type="text" placeholder="Поиск товара для сверки..." class="w-full px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500" />
+              <div class="max-h-[260px] overflow-y-auto rounded-lg border border-slate-800">
+                <table class="w-full text-left border-collapse text-xs">
+                  <thead class="sticky top-0 bg-slate-900 border-b border-slate-800 text-[10px] uppercase tracking-wider text-slate-400">
+                    <tr>
+                      <th class="py-2 px-2.5">Товар</th>
+                      <th class="py-2 px-2 text-center">Система</th>
+                      <th class="py-2 px-2 text-center">Факт</th>
+                      <th class="py-2 px-2.5 text-right">Расхождение</th>
+                    </tr>
+                  </thead>
+                  <tbody id="ez-rev-tbody" class="divide-y divide-slate-800/70"></tbody>
+                </table>
+              </div>
+              <label class="inline-flex items-center gap-2 text-[11px] text-slate-300 cursor-pointer pt-1">
+                <input id="ez-apply-stock" type="checkbox" class="rounded border-slate-700 bg-slate-900 text-cyan-500 focus:ring-0" />
+                <span>Обновить текущие остатки витрины по столбцу «Факт» (для изменённых товаров)</span>
+              </label>
+            </div>
+
             <div>
               <label class="block text-[11px] text-slate-400 mb-1">📝 Комментарий к смене</label>
               <input id="ez-note" type="text" value="${escapeHtml(z.note || '')}" placeholder="Причина корректировки или заметка..." class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none focus:border-cyan-500" />
             </div>
-
-            <!-- Live recalculated summary -->
-            <div class="bg-slate-950 p-3 rounded-xl border border-slate-800 flex flex-col gap-1">
-              <div class="flex justify-between"><span class="text-slate-400">Ожидалось (Клуб + Бар − Расх.):</span><span id="ez-prev-expected" class="text-white font-semibold">0 с</span></div>
-              <div class="flex justify-between"><span class="text-slate-400">Факт всего (Купюры + Безнал + Монеты):</span><span id="ez-prev-actual" class="text-white font-semibold">0 с</span></div>
-              <div class="flex justify-between pt-1 border-t border-slate-800"><span class="text-slate-300 font-semibold">Новая сверка кассы:</span><span id="ez-prev-diff" class="font-extrabold text-sm">0 с</span></div>
-            </div>
-
-            ${(z.discrepancies && z.discrepancies.length > 0) ? `
-            <label class="inline-flex items-center gap-2 text-slate-300 cursor-pointer">
-              <input id="ez-clear-disc" type="checkbox" class="rounded border-slate-700 bg-slate-950 text-rose-500 focus:ring-0" />
-              <span>Сбросить расхождения по витрине (если админ ошибся при подсчёте)</span>
-            </label>` : ''}
 
             ${isLatestShift ? `
             <label class="inline-flex items-center gap-2 text-slate-300 cursor-pointer">
@@ -3504,7 +3613,126 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
               </div>
             </div>
           </form>
-        `);
+        `, 'max-w-2xl');
+
+        function updateRevSummary() {
+          let mismatchCount = 0;
+          let diffMoney = 0;
+          revRows.forEach(r => {
+            const d = r.actual - r.expected;
+            if (d !== 0) {
+              mismatchCount++;
+              diffMoney += d * r.price;
+            }
+          });
+          diffMoney = roundMoney(diffMoney);
+          const sEl = document.getElementById('ez-rev-summary');
+          if (!sEl) return;
+          if (mismatchCount === 0) {
+            sEl.textContent = 'Расхождений по витрине нет ✅';
+            sEl.className = 'text-[11px] font-semibold text-emerald-400 mt-0.5';
+          } else {
+            sEl.textContent = `Расхождения по ${mismatchCount} поз.: ${diffMoney > 0 ? '+' : ''}${fmtMoney(diffMoney)} в розн. ценах`;
+            sEl.className = 'text-[11px] font-semibold mt-0.5 ' + (diffMoney < 0 ? 'text-rose-400' : 'text-cyan-300');
+          }
+        }
+
+        function renderRevTable() {
+          const tbody = document.getElementById('ez-rev-tbody');
+          if (!tbody) return;
+          const q = ezRevSearch.trim().toLowerCase();
+          const filtered = revRows
+            .map((r, idx) => ({ r, idx }))
+            .filter(({ r }) => {
+              if (ezRevOnlyDiff && r.actual === r.expected) return false;
+              if (q && !(r.name || '').toLowerCase().includes(q)) return false;
+              return true;
+            });
+
+          if (filtered.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="4" class="py-4 text-center text-slate-500">${ezRevOnlyDiff ? 'Расхождений нет' : 'Товары не найдены'}</td></tr>`;
+            updateRevSummary();
+            return;
+          }
+
+          tbody.innerHTML = filtered.map(({ r, idx }) => {
+            const diff = r.actual - r.expected;
+            const diffMoney = roundMoney(diff * r.price);
+            const diffCls = diff < 0 ? 'text-rose-400' : diff > 0 ? 'text-cyan-300' : 'text-slate-500';
+            const diffText = diff === 0
+              ? 'Совпадает'
+              : `${diff > 0 ? '+' : ''}${diff} шт (${diffMoney > 0 ? '+' : ''}${fmtMoney(diffMoney)})`;
+            return `
+              <tr data-ez-row="${idx}">
+                <td class="py-1.5 px-2.5 font-medium text-white">
+                  <div>${escapeHtml(r.emoji)} ${escapeHtml(r.name)}</div>
+                  ${r.price > 0 ? `<div class="text-[10px] text-slate-500">${fmtMoney(r.price)} / шт</div>` : ''}
+                </td>
+                <td class="py-1.5 px-2 text-center">
+                  <input type="number" min="0" data-ez-exp="${idx}" value="${r.expected}" class="w-16 px-1.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-center font-semibold text-slate-300 focus:outline-none focus:border-cyan-500" />
+                </td>
+                <td class="py-1.5 px-2 text-center">
+                  <input type="number" min="0" data-ez-act="${idx}" value="${r.actual}" class="w-16 px-1.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-center font-bold text-white focus:outline-none focus:border-emerald-500" />
+                </td>
+                <td data-ez-diff="${idx}" class="py-1.5 px-2.5 text-right font-semibold whitespace-nowrap ${diffCls}">${diffText}</td>
+              </tr>`;
+          }).join('');
+
+          updateRevSummary();
+        }
+
+        const revTbody = document.getElementById('ez-rev-tbody');
+        revTbody.addEventListener('input', e => {
+          const expInp = e.target.closest('[data-ez-exp]');
+          const actInp = e.target.closest('[data-ez-act]');
+          if (!expInp && !actInp) return;
+          const idx = Number((expInp || actInp).dataset[expInp ? 'ezExp' : 'ezAct']);
+          const row = revRows[idx];
+          if (!row) return;
+          if (expInp) {
+            row.expected = Math.max(0, parseInt(expInp.value, 10) || 0);
+          } else {
+            row.actual = Math.max(0, parseInt(actInp.value, 10) || 0);
+            row.dirty = true;
+          }
+          const diff = row.actual - row.expected;
+          const diffMoney = roundMoney(diff * row.price);
+          const diffCell = revTbody.querySelector(`[data-ez-diff="${idx}"]`);
+          if (diffCell) {
+            diffCell.className = 'py-1.5 px-2.5 text-right font-semibold whitespace-nowrap ' + (diff < 0 ? 'text-rose-400' : diff > 0 ? 'text-cyan-300' : 'text-slate-500');
+            diffCell.textContent = diff === 0
+              ? 'Совпадает'
+              : `${diff > 0 ? '+' : ''}${diff} шт (${diffMoney > 0 ? '+' : ''}${fmtMoney(diffMoney)})`;
+          }
+          updateRevSummary();
+        });
+
+        document.getElementById('ez-rev-search').addEventListener('input', e => {
+          ezRevSearch = e.target.value;
+          renderRevTable();
+        });
+
+        const onlyDiffBtn = document.getElementById('ez-rev-only-diff');
+        onlyDiffBtn.addEventListener('click', () => {
+          ezRevOnlyDiff = !ezRevOnlyDiff;
+          onlyDiffBtn.classList.toggle('bg-cyan-500/20', ezRevOnlyDiff);
+          onlyDiffBtn.classList.toggle('text-cyan-300', ezRevOnlyDiff);
+          onlyDiffBtn.classList.toggle('border-cyan-500/50', ezRevOnlyDiff);
+          renderRevTable();
+        });
+
+        document.getElementById('ez-rev-reset-all').addEventListener('click', () => {
+          revRows.forEach(r => {
+            if (r.actual !== r.expected) {
+              r.actual = r.expected;
+              r.dirty = true;
+            }
+          });
+          renderRevTable();
+          showToast('Все расхождения по витрине сброшены', 'info');
+        });
+
+        renderRevTable();
 
         function recalcPreview() {
           const club = parseFloat(document.getElementById('ez-club').value) || 0;
@@ -3519,10 +3747,13 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
           const diff = roundMoney(actual - expected);
 
           document.getElementById('ez-prev-expected').textContent = fmtMoney(expected);
+          document.getElementById('ez-prev-formula').textContent = `${getClubSoftName()} ${fmtMoney(club)} + Бар ${fmtMoney(bar)}${exp > 0 ? ' − Расх ' + fmtMoney(exp) : ''}`;
           document.getElementById('ez-prev-actual').textContent = fmtMoney(actual);
+          document.getElementById('ez-prev-actual-sub').textContent = `${fmtMoney(cash)} + ${fmtMoney(beznal)} + ${fmtMoney(coins)}`;
           const dEl = document.getElementById('ez-prev-diff');
           dEl.textContent = diff === 0 ? '0 с (Сходится ✅)' : (diff > 0 ? '+' : '') + fmtMoney(diff);
-          dEl.className = 'font-extrabold text-sm ' + (diff < 0 ? 'text-rose-400' : diff > 0 ? 'text-cyan-300' : 'text-emerald-400');
+          dEl.className = 'text-base font-extrabold mt-0.5 ' + (diff < 0 ? 'text-rose-400' : diff > 0 ? 'text-cyan-300' : 'text-emerald-400');
+          document.getElementById('ez-prev-diff-sub').textContent = diff === 0 ? 'Касса сходится точно' : (diff < 0 ? 'Недостача по кассе' : 'Излишек по кассе');
         }
 
         function updateShiftSplitHint() {
@@ -3561,6 +3792,7 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
           const cash = parseFloat(document.getElementById('ez-cash').value) || 0;
           const beznal = parseFloat(document.getElementById('ez-beznal').value) || 0;
           const coins = parseFloat(document.getElementById('ez-coins').value) || 0;
+          const startCoins = parseFloat(document.getElementById('ez-start-coins').value) || 0;
           const exp = parseFloat(document.getElementById('ez-expense').value) || 0;
           const expNote = document.getElementById('ez-expense-note').value.trim();
           const note = document.getElementById('ez-note').value.trim();
@@ -3591,6 +3823,7 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
           z.cashToHandOver = cash;
           z.actualBeznal = beznal;
           z.coinsNext = coins;
+          z.startCash = startCoins;
           z.clubExpense = exp;
           z.expenseNote = expNote;
           z.note = note;
@@ -3601,11 +3834,30 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
           z.editedAt = new Date().toISOString();
           z.editedBy = ui.currentUser.name;
 
-          const clearDiscCb = document.getElementById('ez-clear-disc');
-          if (clearDiscCb && clearDiscCb.checked) {
-            z.discrepancies = [];
-            z.stockDiffMoney = 0;
-          }
+          // Save updated showcase discrepancies
+          const newDiscrepancies = [];
+          let newStockDiffMoney = 0;
+          const applyStock = document.getElementById('ez-apply-stock')?.checked;
+          revRows.forEach(r => {
+            const diff = r.actual - r.expected;
+            if (diff !== 0) {
+              const money = roundMoney(diff * r.price);
+              newStockDiffMoney += money;
+              newDiscrepancies.push({
+                name: r.name,
+                expected: r.expected,
+                actual: r.actual,
+                diff,
+                money
+              });
+            }
+            if (applyStock && r.productId && (r.dirty || r.actual !== r.initialActual)) {
+              const prod = getProduct(r.productId);
+              if (prod) prod.shopQty = r.actual;
+            }
+          });
+          z.discrepancies = newDiscrepancies;
+          z.stockDiffMoney = roundMoney(newStockDiffMoney);
 
           const syncCoinsCb = document.getElementById('ez-sync-coins');
           if (isLatestShift && syncCoinsCb && syncCoinsCb.checked) {
@@ -3615,7 +3867,7 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
           saveState();
           closeModal();
           renderAll();
-          showToast('Z-отчет успешно скорректирован', 'success');
+          showToast('Z-отчет и сверка успешно сохранены', 'success');
 
           const sendTgCb = document.getElementById('ez-send-tg');
           if (hasTg && sendTgCb && sendTgCb.checked) {

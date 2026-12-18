@@ -154,7 +154,7 @@
         </div>
         <div class="flex flex-col leading-tight gap-0.5">
           <div class="font-extrabold text-sm sm:text-base tracking-tight text-white flex items-center gap-1.5">
-            <span id="header-club-name">CyberBar</span> <span class="text-cyan-400">POS</span> <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">v2.41</span>
+            <span id="header-club-name">CyberBar</span> <span class="text-cyan-400">POS</span> <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">v2.42</span>
           </div>
           <div id="club-switcher" class="super-owner-only inline-flex items-center self-start bg-slate-900 border border-slate-800 rounded-lg p-0.5 shrink-0" title="Переключение между клубами">
             <button type="button" data-switch-club="main" class="club-sw-btn px-2 py-0.5 rounded-md text-[10px] font-bold transition">LvLup</button>
@@ -546,6 +546,10 @@
         </div>
 
         <!-- Showcase Items Audit -->
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="text-xs font-bold text-slate-300">📦 Ревизия витрины (факт автоматически обновляется при продажах)</div>
+          <button type="button" id="btn-rev-match-system" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[11px] font-semibold text-cyan-300 transition">Сравнять «Факт» = «По системе»</button>
+        </div>
         <div class="overflow-x-auto border border-slate-800 rounded-xl">
           <table class="w-full text-left border-collapse">
             <thead>
@@ -1251,7 +1255,10 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
         payrollTo: '',
         revisionOpen: false,
         revisionCounts: {},
-        cloudStatus: 'local' // local | syncing | synced | error
+        cloudStatus: 'local', // local | syncing | synced | error
+        syncGen: 0,
+        pushInFlight: 0,
+        lastLocalSaveAt: 0
       };
 
       function loadState(clubId = activeClubId) {
@@ -1276,6 +1283,7 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
               shifts: Array.isArray(parsed.shifts) ? parsed.shifts : [],
               payrollOps: Array.isArray(parsed.payrollOps) ? parsed.payrollOps : [],
               lastCoins: Number(parsed.lastCoins) || 0,
+              pendingHandover: (parsed.pendingHandover && typeof parsed.pendingHandover === 'object') ? parsed.pendingHandover : { cash: 0, beznal: 0, fromAdmin: '', closedAt: '' },
               settings: mergedSettings
             };
           }
@@ -1284,6 +1292,10 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
       }
 
       function saveState(syncToCloud = true) {
+        if (syncToCloud) {
+          ui.syncGen++;
+          ui.lastLocalSaveAt = Date.now();
+        }
         try {
           localStorage.setItem(getStorageKey(activeClubId), JSON.stringify(state));
           saveSharedCloudCreds(state.settings);
@@ -1463,6 +1475,7 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
         const rowId = getSupabaseRowId(reqClubId);
         const base = getSupabaseBase();
         const key = state.settings.supabaseKey.trim();
+        ui.pushInFlight++;
         ui.cloudStatus = 'syncing';
         renderCloudBadge();
         try {
@@ -1478,6 +1491,7 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
             const errTxt = await res.text().catch(() => '');
             throw new Error(`HTTP ${res.status}${errTxt ? ': ' + errTxt.slice(0, 80) : ''}`);
           }
+          ui.lastLocalSaveAt = Date.now();
           ui.cloudStatus = 'synced';
           renderCloudBadge();
           if (showFeedback) showToast('Данные синхронизированы с Supabase', 'success');
@@ -1487,11 +1501,18 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
           renderCloudBadge();
           if (showFeedback) showToast('Ошибка Supabase (' + (err.message || 'сеть') + ')', 'error');
           return false;
+        } finally {
+          ui.pushInFlight = Math.max(0, ui.pushInFlight - 1);
         }
       }
 
       async function pullFromSupabase(showFeedback = false) {
         if (!isCloudConfigured()) return false;
+        // Never overwrite fresh local saves with a stale background pull
+        if (!showFeedback && (ui.pushInFlight > 0 || (Date.now() - ui.lastLocalSaveAt < 8000))) {
+          return false;
+        }
+        const myGen = ui.syncGen;
         const reqClubId = activeClubId;
         const rowId = getSupabaseRowId(reqClubId);
         const base = getSupabaseBase();
@@ -1508,6 +1529,12 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
           }
           const rows = await res.json();
           if (reqClubId !== activeClubId) return false;
+          // Discard pull if a local write happened while this GET was in flight
+          if (!showFeedback && (myGen !== ui.syncGen || ui.pushInFlight > 0)) {
+            ui.cloudStatus = 'synced';
+            renderCloudBadge();
+            return false;
+          }
           if (Array.isArray(rows) && rows.length > 0 && rows[0].data) {
             const remote = rows[0].data;
             const localSettings = state.settings;
@@ -2511,7 +2538,7 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
               <td class="py-2 px-3 font-medium text-white">${escapeHtml(p.emoji)} ${escapeHtml(p.name)}</td>
               <td class="py-2 px-3 text-center text-sm sm:text-base text-slate-300 font-bold whitespace-nowrap">${p.shopQty} шт</td>
               <td class="py-2 px-3 text-center">
-                <input data-rev-id="${p.id}" type="number" min="0" value="${actual}" class="rev-qty-input w-20 px-2 py-1 rounded-lg bg-slate-950 border border-slate-700 text-center font-bold text-white focus:outline-none focus:border-cyan-500" />
+                <input data-rev-id="${p.id}" type="number" min="0" autocomplete="off" value="${actual}" class="rev-qty-input w-20 px-2 py-1 rounded-lg bg-slate-950 border border-slate-700 text-center font-bold text-white focus:outline-none focus:border-cyan-500" />
               </td>
               <td class="py-2 px-3 text-right font-semibold whitespace-nowrap ${diff < 0 ? 'text-rose-400' : diff > 0 ? 'text-cyan-300' : 'text-slate-500'}">
                 ${diff === 0 ? 'Совпадает' : `${diff > 0 ? '+' : ''}${diff} шт (${diffMoney > 0 ? '+' : ''}${fmtMoney(diffMoney)})`}
@@ -4878,8 +4905,11 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
               showToast(`На витрине только ${p.shopQty} шт`, 'error');
               return;
             }
-            p.shopQty -= qty;
-            p.warehouseQty += qty;
+            p.shopQty = Math.max(0, (Number(p.shopQty) || 0) - qty);
+            p.warehouseQty = (Number(p.warehouseQty) || 0) + qty;
+            if (ui.revisionCounts[p.id] !== undefined) {
+              ui.revisionCounts[p.id] = Math.max(0, ui.revisionCounts[p.id] - qty);
+            }
             state.logs.unshift({
               id: 'log_' + Date.now(),
               type: 'transfer',
@@ -4903,8 +4933,11 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
             showToast(`На складе только ${p.warehouseQty} шт`, 'error');
             return;
           }
-          p.warehouseQty -= qty;
-          p.shopQty += qty;
+          p.warehouseQty = Math.max(0, (Number(p.warehouseQty) || 0) - qty);
+          p.shopQty = (Number(p.shopQty) || 0) + qty;
+          if (ui.revisionCounts[p.id] !== undefined) {
+            ui.revisionCounts[p.id] = (Number(ui.revisionCounts[p.id]) || 0) + qty;
+          }
 
           state.logs.unshift({
             id: 'log_' + Date.now(),
@@ -4937,6 +4970,10 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
                 ${productOptionsHtml(first.id, 'both')}
               </select>
             </div>
+            <div id="wo-stock-preview" class="p-2.5 rounded-xl bg-slate-950 border border-slate-800 flex justify-between text-xs">
+              <span>На складе: <strong id="wo-wh-avail" class="text-white">${Number(first.warehouseQty) || 0} шт</strong></span>
+              <span>На витрине: <strong id="wo-sh-avail" class="text-cyan-300">${Number(first.shopQty) || 0} шт</strong></span>
+            </div>
             <div class="grid grid-cols-2 gap-3">
               <div>
                 <label class="block text-xs text-slate-400 mb-1">Откуда списать</label>
@@ -4950,6 +4987,7 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
                 <input id="wo-qty" type="number" min="1" value="1" required class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-rose-500" />
               </div>
             </div>
+            <div id="wo-after-hint" class="text-[11px] text-amber-300 font-semibold"></div>
             <div>
               <label class="block text-xs text-slate-400 mb-1">Причина</label>
               <select id="wo-reason" class="w-full px-3 py-2 rounded-xl bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-rose-500">
@@ -4963,6 +5001,31 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
           </form>
         `);
 
+        function syncWoPreview() {
+          const p = getProduct(document.getElementById('wo-product').value);
+          const src = document.getElementById('wo-source').value;
+          const qty = parseInt(document.getElementById('wo-qty').value, 10) || 0;
+          if (!p) return;
+          const wh = Number(p.warehouseQty) || 0;
+          const sh = Number(p.shopQty) || 0;
+          document.getElementById('wo-wh-avail').textContent = wh + ' шт';
+          document.getElementById('wo-sh-avail').textContent = sh + ' шт';
+          const avail = src === 'warehouse' ? wh : sh;
+          const after = avail - qty;
+          const hint = document.getElementById('wo-after-hint');
+          if (after < 0) {
+            hint.textContent = `Недостаточно товара (${src === 'warehouse' ? 'Склад' : 'Витрина'}: ${avail} шт)`;
+            hint.className = 'text-[11px] text-rose-400 font-semibold';
+          } else {
+            hint.textContent = `После списания (${src === 'warehouse' ? 'Склад' : 'Витрина'}): ${avail} → ${after} шт`;
+            hint.className = 'text-[11px] text-amber-300 font-semibold';
+          }
+        }
+        document.getElementById('wo-product').addEventListener('change', syncWoPreview);
+        document.getElementById('wo-source').addEventListener('change', syncWoPreview);
+        document.getElementById('wo-qty').addEventListener('input', syncWoPreview);
+        syncWoPreview();
+
         document.getElementById('form-writeoff').addEventListener('submit', e => {
           e.preventDefault();
           const p = getProduct(document.getElementById('wo-product').value);
@@ -4971,15 +5034,23 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
           const reason = document.getElementById('wo-reason').value;
           if (!p || !qty || qty <= 0) return;
 
-          const avail = src === 'warehouse' ? p.warehouseQty : p.shopQty;
+          const curWh = Number(p.warehouseQty) || 0;
+          const curSh = Number(p.shopQty) || 0;
+          const avail = src === 'warehouse' ? curWh : curSh;
           if (qty > avail) {
             showToast(`Недостаточно остатка (${avail} шт)`, 'error');
             return;
           }
-          if (src === 'warehouse') p.warehouseQty -= qty;
-          else p.shopQty -= qty;
+          if (src === 'warehouse') {
+            p.warehouseQty = curWh - qty;
+          } else {
+            p.shopQty = curSh - qty;
+            if (ui.revisionCounts[p.id] !== undefined) {
+              ui.revisionCounts[p.id] = Math.max(0, ui.revisionCounts[p.id] - qty);
+            }
+          }
 
-          const cost = roundMoney(qty * p.buyPrice);
+          const cost = roundMoney(qty * (Number(p.buyPrice) || 0));
           const summary = `${p.name} −${qty} шт (${src === 'warehouse' ? 'Склад' : 'Магазин'}, ${reason})`;
           state.logs.unshift({
             id: 'log_' + Date.now(),
@@ -4997,7 +5068,7 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
           saveState();
           closeModal();
           renderAll();
-          showToast(`Списано: ${p.name} (${qty} шт)`, 'info');
+          showToast(`Списано: ${p.name} −${qty} шт (${src === 'warehouse' ? 'Склад: ' + p.warehouseQty : 'Витрина: ' + p.shopQty} шт)`, 'success');
           if (state.settings.tgNotifyWriteoff && isTelegramConfigured()) {
             sendTelegram(`<b>⚠️ СПИСАНИЕ — ${escapeHtml(state.settings.clubName)}</b>\n${escapeHtml(summary)}\nСебестоимость: ${fmtMoney(cost)}\nВыполнил: ${escapeHtml(ui.currentUser.name)}`);
           }
@@ -5693,6 +5764,11 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
 
       // Shift & Revision events
       document.getElementById('btn-cancel-revision').addEventListener('click', () => { ui.revisionOpen = false; ui.revisionCounts = {}; renderShiftView(); });
+      document.getElementById('btn-rev-match-system')?.addEventListener('click', () => {
+        ui.revisionCounts = {};
+        renderRevisionPanel();
+        showToast('Фактические остатки сравнены с системой', 'info');
+      });
       document.querySelectorAll('.rev-calc-inp').forEach(inp => {
         inp.addEventListener('input', updateRevisionTotals);
       });

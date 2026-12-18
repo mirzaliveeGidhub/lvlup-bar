@@ -154,7 +154,7 @@
         </div>
         <div class="flex flex-col leading-tight gap-0.5">
           <div class="font-extrabold text-sm sm:text-base tracking-tight text-white flex items-center gap-1.5">
-            <span id="header-club-name">CyberBar</span> <span class="text-cyan-400">POS</span> <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">v2.40</span>
+            <span id="header-club-name">CyberBar</span> <span class="text-cyan-400">POS</span> <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">v2.41</span>
           </div>
           <div id="club-switcher" class="super-owner-only inline-flex items-center self-start bg-slate-900 border border-slate-800 rounded-lg p-0.5 shrink-0" title="Переключение между клубами">
             <button type="button" data-switch-club="main" class="club-sw-btn px-2 py-0.5 rounded-md text-[10px] font-bold transition">LvLup</button>
@@ -623,6 +623,85 @@
 
     <!-- ==================== VIEW 4: REPORTS & HISTORY (OWNER) ==================== -->
     <section id="view-reports" class="view-section hidden flex-col gap-5">
+      <!-- Monthly Z-Reports Summary -->
+      <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 flex flex-col gap-4">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
+          <div>
+            <h2 class="text-base font-extrabold text-white flex items-center gap-2">
+              <span>📅 Ежемесячный отчёт по Z-отчётам</span>
+              <span id="rep-z-period-badge" class="px-2 py-0.5 rounded-full bg-cyan-500/15 border border-cyan-500/30 text-cyan-300 text-[11px] font-bold"></span>
+            </h2>
+            <p class="text-xs text-slate-400 mt-0.5">Сводка по всем закрытым сменам за выбранный месяц: клуб, бар, касса, расходы и сверки.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" id="btn-rep-z-cur" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition">Этот месяц</button>
+            <button type="button" id="btn-rep-z-prev" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition">Прошлый</button>
+            <button type="button" id="btn-rep-z-all" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-slate-200 transition">Всё время</button>
+            <input id="rep-z-month-input" type="month" class="px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs font-bold text-white focus:outline-none focus:border-cyan-500" />
+            <button type="button" id="btn-rep-z-tg" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/30 text-sky-400 text-xs font-bold transition" title="Отправить ежемесячный итог в Telegram">
+              <i data-lucide="send" class="w-3.5 h-3.5"></i>
+              <span>В Telegram</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 lg:grid-cols-5 gap-3">
+          <div class="bg-slate-950/80 border border-emerald-500/30 rounded-xl p-3">
+            <div class="text-[11px] text-slate-400">Итого (Клуб + Бар)</div>
+            <div id="rep-z-grand" class="text-xl font-extrabold text-emerald-400 mt-0.5">0 с</div>
+            <div id="rep-z-count" class="text-[11px] text-slate-400 mt-0.5">Z-отчётов: 0</div>
+          </div>
+          <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3">
+            <div id="rep-z-club-label" class="text-[11px] text-slate-400">Клуб (ПК)</div>
+            <div id="rep-z-club" class="text-xl font-extrabold text-cyan-300 mt-0.5">0 с</div>
+            <div id="rep-z-avg-shift" class="text-[11px] text-slate-400 mt-0.5">Средняя смена: 0 с</div>
+          </div>
+          <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3">
+            <div class="text-[11px] text-slate-400">Бар (по Z-отчётам)</div>
+            <div id="rep-z-bar" class="text-xl font-extrabold text-white mt-0.5">0 с</div>
+            <div id="rep-z-bar-profit" class="text-[11px] text-emerald-400 mt-0.5">Прибыль бара: 0 с</div>
+          </div>
+          <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3">
+            <div class="text-[11px] text-slate-400">Касса и расходы</div>
+            <div class="mt-1 flex flex-col gap-0.5 text-[11px]">
+              <div class="flex justify-between gap-1"><span class="text-slate-400">Нал (владельцу):</span><span id="rep-z-cash" class="font-bold text-emerald-400">0 с</span></div>
+              <div class="flex justify-between gap-1"><span class="text-slate-400">Карта / QR:</span><span id="rep-z-beznal" class="font-bold text-cyan-300">0 с</span></div>
+              <div class="flex justify-between gap-1"><span class="text-slate-400">Расходы:</span><span id="rep-z-expense" class="font-bold text-rose-400">0 с</span></div>
+            </div>
+          </div>
+          <div class="bg-slate-950/80 border border-slate-800 rounded-xl p-3 col-span-2 lg:col-span-1">
+            <div class="text-[11px] text-slate-400">Итого сверки</div>
+            <div class="mt-1 flex flex-col gap-1 text-xs">
+              <div class="flex justify-between gap-1"><span class="text-slate-400">Касса:</span><span id="rep-z-cashdiff" class="font-extrabold text-emerald-400">0 с</span></div>
+              <div class="flex justify-between gap-1"><span class="text-slate-400">Витрина:</span><span id="rep-z-stockdiff" class="font-extrabold text-emerald-400">0 с</span></div>
+            </div>
+          </div>
+        </div>
+
+        <details class="rounded-xl bg-slate-950/70 border border-slate-800 overflow-hidden" open>
+          <summary class="px-3.5 py-2.5 cursor-pointer text-xs font-bold text-slate-300 flex items-center justify-between select-none hover:bg-slate-800/30 transition">
+            <span>📋 Таблица Z-отчётов за период (нажмите на строку для деталей)</span>
+            <span id="rep-z-table-badge" class="text-[11px] font-semibold text-slate-400">0 шт</span>
+          </summary>
+          <div class="overflow-x-auto border-t border-slate-800">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="border-b border-slate-800 bg-slate-950/80 text-[10px] uppercase tracking-wider text-slate-400">
+                  <th class="py-2 px-3">Дата / Смена</th>
+                  <th class="py-2 px-2.5">Админ</th>
+                  <th class="py-2 px-2.5 text-right">Клуб</th>
+                  <th class="py-2 px-2.5 text-right">Бар</th>
+                  <th class="py-2 px-2.5 text-right">Итого</th>
+                  <th class="py-2 px-2.5 text-right">Расходы</th>
+                  <th class="py-2 px-3 text-right">Сверка (Касса / Бар)</th>
+                </tr>
+              </thead>
+              <tbody id="rep-z-table-body" class="divide-y divide-slate-800/70"></tbody>
+              <tfoot id="rep-z-table-foot" class="border-t-2 border-slate-700 bg-slate-950 font-extrabold text-xs"></tfoot>
+            </table>
+          </div>
+        </details>
+      </div>
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4">
           <div class="text-xs text-slate-400">Выручка (продажи)</div>
@@ -1166,6 +1245,7 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
         whLowOnly: false,
         whShowArchived: false,
         logFilter: 'all',
+        repZMonth: '', // '' = current month, 'all' = all time, 'YYYY-MM' = specific month
         payrollPreset: 'month',
         payrollFrom: '',
         payrollTo: '',
@@ -2675,7 +2755,170 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
       }
 
       // ---------- REPORTS ----------
+      function getCurrentYM() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      }
+
+      function getPrevYM() {
+        const d = new Date();
+        d.setDate(1);
+        d.setMonth(d.getMonth() - 1);
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      }
+
+      function formatMonthTitleRU(ym) {
+        if (ym === 'all') return 'Всё время';
+        const parts = (ym || '').split('-');
+        if (parts.length !== 2) return ym || '';
+        const months = ['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
+        const mIdx = parseInt(parts[1], 10) - 1;
+        return `${months[mIdx] || parts[1]} ${parts[0]}`;
+      }
+
+      function getFilteredMonthlyZReports() {
+        const ym = ui.repZMonth || getCurrentYM();
+        const shifts = (state.shifts || []).filter(z => {
+          if (ym === 'all') return true;
+          return getShiftReportYMD(z).startsWith(ym);
+        });
+        return { ym, shifts };
+      }
+
+      function renderMonthlyZReport() {
+        if (!ui.repZMonth) ui.repZMonth = getCurrentYM();
+        const { ym, shifts } = getFilteredMonthlyZReports();
+
+        const monthInp = document.getElementById('rep-z-month-input');
+        if (monthInp && ym !== 'all') monthInp.value = ym;
+        const badge = document.getElementById('rep-z-period-badge');
+        if (badge) badge.textContent = formatMonthTitleRU(ym);
+        const clubLbl = document.getElementById('rep-z-club-label');
+        if (clubLbl) clubLbl.textContent = `Клуб (${getClubSoftName()})`;
+
+        const curYM = getCurrentYM();
+        const prevYM = getPrevYM();
+        const setBtnActive = (id, active) => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          el.className = 'px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition ' + (
+            active ? 'bg-cyan-500/20 border-cyan-500/50 text-cyan-300' : 'bg-slate-800 hover:bg-slate-700 border-slate-700 text-slate-200'
+          );
+        };
+        setBtnActive('btn-rep-z-cur', ym === curYM);
+        setBtnActive('btn-rep-z-prev', ym === prevYM);
+        setBtnActive('btn-rep-z-all', ym === 'all');
+
+        let totalClub = 0, totalBar = 0, totalBarProfit = 0, totalGrand = 0;
+        let totalCashOwner = 0, totalBeznal = 0, totalExpense = 0;
+        let totalCashDiff = 0, totalStockDiff = 0, totalShiftUnits = 0;
+
+        shifts.forEach(z => {
+          const club = Number(z.clubTotal) || 0;
+          const bar = Number(z.revenue) || 0;
+          const prof = Number(z.profit) || 0;
+          const cashOwner = z.cashToHandOver !== undefined ? (Number(z.cashToHandOver) || 0) : Math.max(0, (Number(z.actualCash) || 0) - (Number(z.handoverCash) || 0));
+          const beznal = Number(z.actualBeznal) || 0;
+          const exp = Number(z.clubExpense) || 0;
+          const cDiff = Number(z.cashDiff) || 0;
+          const sDiff = Number(z.stockDiffMoney) || 0;
+
+          totalClub += club;
+          totalBar += bar;
+          totalBarProfit += prof;
+          totalGrand += (club + bar);
+          totalCashOwner += cashOwner;
+          totalBeznal += beznal;
+          totalExpense += exp;
+          totalCashDiff += cDiff;
+          totalStockDiff += sDiff;
+          totalShiftUnits += (Number(z.shiftsCount) || 1);
+        });
+
+        totalClub = roundMoney(totalClub);
+        totalBar = roundMoney(totalBar);
+        totalBarProfit = roundMoney(totalBarProfit);
+        totalGrand = roundMoney(totalGrand);
+        totalCashOwner = roundMoney(totalCashOwner);
+        totalBeznal = roundMoney(totalBeznal);
+        totalExpense = roundMoney(totalExpense);
+        totalCashDiff = roundMoney(totalCashDiff);
+        totalStockDiff = roundMoney(totalStockDiff);
+        const avgPerReport = shifts.length > 0 ? roundMoney(totalGrand / shifts.length) : 0;
+
+        document.getElementById('rep-z-grand').textContent = fmtMoney(totalGrand);
+        document.getElementById('rep-z-count').textContent = `Z-отчётов: ${shifts.length} (${Math.round(totalShiftUnits * 10) / 10} см.)`;
+        document.getElementById('rep-z-club').textContent = fmtMoney(totalClub);
+        document.getElementById('rep-z-avg-shift').textContent = `Средний отчёт: ${fmtMoney(avgPerReport)}`;
+        document.getElementById('rep-z-bar').textContent = fmtMoney(totalBar);
+        document.getElementById('rep-z-bar-profit').textContent = `Прибыль бара: ${fmtMoney(totalBarProfit)}`;
+        document.getElementById('rep-z-cash').textContent = fmtMoney(totalCashOwner);
+        document.getElementById('rep-z-beznal').textContent = fmtMoney(totalBeznal);
+        document.getElementById('rep-z-expense').textContent = totalExpense > 0 ? `−${fmtMoney(totalExpense)}` : '0 с';
+
+        const cdEl = document.getElementById('rep-z-cashdiff');
+        cdEl.textContent = totalCashDiff === 0 ? '0 с (OK)' : `${totalCashDiff > 0 ? '+' : ''}${fmtMoney(totalCashDiff)}`;
+        cdEl.className = 'font-extrabold ' + (totalCashDiff < 0 ? 'text-rose-400' : totalCashDiff > 0 ? 'text-cyan-300' : 'text-emerald-400');
+
+        const sdEl = document.getElementById('rep-z-stockdiff');
+        sdEl.textContent = totalStockDiff === 0 ? '0 с (OK)' : `${totalStockDiff > 0 ? '+' : ''}${fmtMoney(totalStockDiff)}`;
+        sdEl.className = 'font-extrabold ' + (totalStockDiff < 0 ? 'text-rose-400' : totalStockDiff > 0 ? 'text-cyan-300' : 'text-emerald-400');
+
+        const tblBadge = document.getElementById('rep-z-table-badge');
+        if (tblBadge) tblBadge.textContent = `${shifts.length} шт`;
+
+        const tbody = document.getElementById('rep-z-table-body');
+        const tfoot = document.getElementById('rep-z-table-foot');
+        if (!tbody || !tfoot) return;
+
+        if (shifts.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="7" class="py-6 text-center text-slate-500">За «${escapeHtml(formatMonthTitleRU(ym))}» закрытых Z-отчётов пока нет</td></tr>`;
+          tfoot.innerHTML = '';
+          return;
+        }
+
+        tbody.innerHTML = shifts.map(z => {
+          const club = Number(z.clubTotal) || 0;
+          const bar = Number(z.revenue) || 0;
+          const exp = Number(z.clubExpense) || 0;
+          const cDiff = Number(z.cashDiff) || 0;
+          const sDiff = Number(z.stockDiffMoney) || 0;
+          return `
+            <tr data-rep-open-z="${z.id}" class="hover:bg-slate-800/40 cursor-pointer transition">
+              <td class="py-2 px-3 whitespace-nowrap">
+                <span class="font-bold text-white">${fmtShiftReportDate(z)}</span>
+                ${formatShiftPeriodBadgeHtml(z)}
+              </td>
+              <td class="py-2 px-2.5 text-slate-200 font-medium">${escapeHtml(z.adminName)}${z.secondAdminName ? ' + ' + escapeHtml(z.secondAdminName) : ''}</td>
+              <td class="py-2 px-2.5 text-right text-cyan-300 font-semibold whitespace-nowrap">${fmtMoney(club)}</td>
+              <td class="py-2 px-2.5 text-right text-white font-semibold whitespace-nowrap">${fmtMoney(bar)}</td>
+              <td class="py-2 px-2.5 text-right text-emerald-400 font-bold whitespace-nowrap">${fmtMoney(club + bar)}</td>
+              <td class="py-2 px-2.5 text-right ${exp > 0 ? 'text-rose-400 font-semibold' : 'text-slate-500'} whitespace-nowrap">${exp > 0 ? '−' + fmtMoney(exp) : '—'}</td>
+              <td class="py-2 px-3 text-right whitespace-nowrap">
+                <span class="${cDiff < 0 ? 'text-rose-400' : cDiff > 0 ? 'text-cyan-300' : 'text-emerald-400'} font-bold">${cDiff === 0 ? '0' : (cDiff > 0 ? '+' : '') + fmtMoney(cDiff)}</span>
+                <span class="text-slate-500 mx-0.5">/</span>
+                <span class="${sDiff < 0 ? 'text-rose-400' : sDiff > 0 ? 'text-cyan-300' : 'text-emerald-400'} font-bold">${sDiff === 0 ? '0' : (sDiff > 0 ? '+' : '') + fmtMoney(sDiff)}</span>
+              </td>
+            </tr>`;
+        }).join('');
+
+        tfoot.innerHTML = `
+          <tr>
+            <td class="py-2.5 px-3 text-white" colspan="2">ИТОГО (${shifts.length} отч.):</td>
+            <td class="py-2.5 px-2.5 text-right text-cyan-300 whitespace-nowrap">${fmtMoney(totalClub)}</td>
+            <td class="py-2.5 px-2.5 text-right text-white whitespace-nowrap">${fmtMoney(totalBar)}</td>
+            <td class="py-2.5 px-2.5 text-right text-emerald-400 whitespace-nowrap">${fmtMoney(totalGrand)}</td>
+            <td class="py-2.5 px-2.5 text-right text-rose-400 whitespace-nowrap">${totalExpense > 0 ? '−' + fmtMoney(totalExpense) : '0 с'}</td>
+            <td class="py-2.5 px-3 text-right whitespace-nowrap">
+              <span class="${totalCashDiff < 0 ? 'text-rose-400' : totalCashDiff > 0 ? 'text-cyan-300' : 'text-emerald-400'}">${totalCashDiff === 0 ? '0' : (totalCashDiff > 0 ? '+' : '') + fmtMoney(totalCashDiff)}</span>
+              <span class="text-slate-500 mx-0.5">/</span>
+              <span class="${totalStockDiff < 0 ? 'text-rose-400' : totalStockDiff > 0 ? 'text-cyan-300' : 'text-emerald-400'}">${totalStockDiff === 0 ? '0' : (totalStockDiff > 0 ? '+' : '') + fmtMoney(totalStockDiff)}</span>
+            </td>
+          </tr>`;
+      }
+
       function renderReports() {
+        renderMonthlyZReport();
         const activeSales = state.logs.filter(l => l.type === 'sale' && !l.refunded);
         const revenue = activeSales.reduce((s, l) => s + l.total, 0);
         const profit = activeSales.reduce((s, l) => s + (l.profit || 0), 0);
@@ -5497,6 +5740,61 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
       });
 
       // Reports events
+      document.getElementById('btn-rep-z-cur')?.addEventListener('click', () => {
+        ui.repZMonth = getCurrentYM();
+        renderMonthlyZReport();
+      });
+      document.getElementById('btn-rep-z-prev')?.addEventListener('click', () => {
+        ui.repZMonth = getPrevYM();
+        renderMonthlyZReport();
+      });
+      document.getElementById('btn-rep-z-all')?.addEventListener('click', () => {
+        ui.repZMonth = 'all';
+        renderMonthlyZReport();
+      });
+      document.getElementById('rep-z-month-input')?.addEventListener('change', e => {
+        if (e.target.value) {
+          ui.repZMonth = e.target.value;
+          renderMonthlyZReport();
+        }
+      });
+      document.getElementById('rep-z-table-body')?.addEventListener('click', e => {
+        const row = e.target.closest('[data-rep-open-z]');
+        if (row) openZReportModal(row.dataset.repOpenZ);
+      });
+      document.getElementById('btn-rep-z-tg')?.addEventListener('click', () => {
+        if (!isTelegramConfigured()) {
+          showToast('Настройте Telegram-бот в Настройках', 'error');
+          return;
+        }
+        const { ym, shifts } = getFilteredMonthlyZReports();
+        if (shifts.length === 0) {
+          showToast('За выбранный период нет Z-отчётов', 'info');
+          return;
+        }
+        const clubSum = roundMoney(shifts.reduce((s, z) => s + (Number(z.clubTotal) || 0), 0));
+        const barSum = roundMoney(shifts.reduce((s, z) => s + (Number(z.revenue) || 0), 0));
+        const barProf = roundMoney(shifts.reduce((s, z) => s + (Number(z.profit) || 0), 0));
+        const grandSum = roundMoney(clubSum + barSum);
+        const cashSum = roundMoney(shifts.reduce((s, z) => s + (z.cashToHandOver !== undefined ? (Number(z.cashToHandOver) || 0) : Math.max(0, (Number(z.actualCash) || 0) - (Number(z.handoverCash) || 0))), 0));
+        const beznalSum = roundMoney(shifts.reduce((s, z) => s + (Number(z.actualBeznal) || 0), 0));
+        const expSum = roundMoney(shifts.reduce((s, z) => s + (Number(z.clubExpense) || 0), 0));
+        const cDiff = roundMoney(shifts.reduce((s, z) => s + (Number(z.cashDiff) || 0), 0));
+        const sDiff = roundMoney(shifts.reduce((s, z) => s + (Number(z.stockDiffMoney) || 0), 0));
+        const msg =
+          `<b>📅 ИТОГОВЫЙ ОТЧЁТ ПО Z-ОТЧЁТАМ — ${escapeHtml(state.settings.clubName)}</b>\n` +
+          `📆 Период: <b>${escapeHtml(formatMonthTitleRU(ym))}</b> (${shifts.length} Z-отч.)\n\n` +
+          `💰 <b>ИТОГО (Клуб + Бар): ${fmtMoney(grandSum)}</b>\n` +
+          `🎮 Клуб (${getClubSoftName()}): ${fmtMoney(clubSum)}\n` +
+          `🥤 Бар: ${fmtMoney(barSum)} (прибыль: ${fmtMoney(barProf)})\n\n` +
+          `💵 Наличные владельцу: ${fmtMoney(cashSum)}\n` +
+          `💳 Карта / QR: ${fmtMoney(beznalSum)}\n` +
+          `💸 Расходы из кассы: −${fmtMoney(expSum)}\n\n` +
+          `⚖️ Сверка кассы: <b>${cDiff === 0 ? '0 с ✅' : (cDiff > 0 ? '+' : '') + fmtMoney(cDiff)}</b>\n` +
+          `📦 Сверка витрины: <b>${sDiff === 0 ? '0 с ✅' : (sDiff > 0 ? '+' : '') + fmtMoney(sDiff)}</b>`;
+        sendTelegram(msg, true);
+      });
+
       document.getElementById('log-filters').addEventListener('click', e => {
         const btn = e.target.closest('.log-filter-btn');
         if (btn) { ui.logFilter = btn.dataset.logfilter; renderReports(); }

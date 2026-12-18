@@ -154,7 +154,7 @@
         </div>
         <div class="flex flex-col leading-tight gap-0.5">
           <div class="font-extrabold text-sm sm:text-base tracking-tight text-white flex items-center gap-1.5">
-            <span id="header-club-name">CyberBar</span> <span class="text-cyan-400">POS</span> <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">v2.39</span>
+            <span id="header-club-name">CyberBar</span> <span class="text-cyan-400">POS</span> <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-800 text-slate-400">v2.40</span>
           </div>
           <div id="club-switcher" class="super-owner-only inline-flex items-center self-start bg-slate-900 border border-slate-800 rounded-lg p-0.5 shrink-0" title="Переключение между клубами">
             <button type="button" data-switch-club="main" class="club-sw-btn px-2 py-0.5 rounded-md text-[10px] font-bold transition">LvLup</button>
@@ -2336,7 +2336,6 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
           document.getElementById('btn-start-revision').addEventListener('click', () => {
             ui.revisionOpen = true;
             ui.revisionCounts = {};
-            getActiveProducts().forEach(p => { ui.revisionCounts[p.id] = p.shopQty; });
             document.getElementById('rev-actual-cash').value = '';
             document.getElementById('rev-actual-beznal').value = '';
             document.getElementById('rev-coins-next').value = (Number(sh.startCash) || 0) > 0 ? String(Number(sh.startCash)) : '';
@@ -2605,6 +2604,7 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
         state.shifts.unshift(zReport);
         state.activeShift = null;
         ui.revisionOpen = false;
+        ui.revisionCounts = {};
         saveState();
         renderAll();
         showToast(
@@ -3386,7 +3386,12 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
 
         soldItems.forEach(item => {
           const p = getProduct(item.id);
-          if (p) p.shopQty -= item.qty;
+          if (p) {
+            p.shopQty -= item.qty;
+            if (ui.revisionCounts[p.id] !== undefined) {
+              ui.revisionCounts[p.id] = Math.max(0, ui.revisionCounts[p.id] - item.qty);
+            }
+          }
         });
 
         const summary = soldItems.map(i => `${i.name} ×${i.qty}`).join(', ');
@@ -5444,17 +5449,19 @@ create policy "allow_all_cyberbar" on public.cyberbar_state
       });
 
       // Shift & Revision events
-      document.getElementById('btn-cancel-revision').addEventListener('click', () => { ui.revisionOpen = false; renderShiftView(); });
+      document.getElementById('btn-cancel-revision').addEventListener('click', () => { ui.revisionOpen = false; ui.revisionCounts = {}; renderShiftView(); });
       document.querySelectorAll('.rev-calc-inp').forEach(inp => {
         inp.addEventListener('input', updateRevisionTotals);
       });
       document.getElementById('rev-items-body').addEventListener('input', e => {
         const inp = e.target.closest('.rev-qty-input');
         if (!inp || !state.activeShift) return;
-        ui.revisionCounts[inp.dataset.revId] = Math.max(0, parseInt(inp.value, 10) || 0);
+        const val = Math.max(0, parseInt(inp.value, 10) || 0);
         const p = getProduct(inp.dataset.revId);
         if (p) {
-          const diff = ui.revisionCounts[p.id] - p.shopQty;
+          if (val === p.shopQty) delete ui.revisionCounts[p.id];
+          else ui.revisionCounts[p.id] = val;
+          const diff = val - p.shopQty;
           const diffMoney = diff * p.sellPrice;
           const td = inp.closest('tr').lastElementChild;
           td.className = 'py-2 px-3 text-right font-semibold whitespace-nowrap ' + (diff < 0 ? 'text-rose-400' : diff > 0 ? 'text-cyan-300' : 'text-slate-500');
